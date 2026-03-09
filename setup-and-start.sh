@@ -30,6 +30,15 @@ cd "$WORKSPACE_DIR/frontend" && BACKEND_PORT=3002 npx next dev --turbopack -p 50
 FRONTEND_PID=$!
 echo "Frontend started in DEV mode (PID: $FRONTEND_PID)"
 
+echo "Waiting for frontend to be ready..."
+for i in $(seq 1 30); do
+  if curl -s -o /dev/null http://localhost:5001 2>/dev/null; then
+    echo "Frontend is ready!"
+    break
+  fi
+  sleep 1
+done
+
 echo "Starting Proxy on port 5000..."
 cd "$WORKSPACE_DIR" && FRONTEND_PORT=5001 BACKEND_PORT=3002 PROXY_PORT=5000 node proxy.cjs > /tmp/proxy.log 2>&1 &
 PROXY_PID=$!
@@ -42,7 +51,7 @@ echo "  Proxy    -> localhost:5000 (main access point)"
 echo ""
 echo "Monitoring services..."
 
-sleep 8
+sleep 3
 echo "--- Backend Status ---"
 tail -10 /tmp/backend.log 2>/dev/null || echo "(no backend log yet)"
 echo ""
