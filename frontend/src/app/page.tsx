@@ -175,7 +175,7 @@ function ChatMockup() {
                     <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-900/80 border border-emerald-400/30">
                       <div className="w-8 h-8 rounded bg-white p-0.5">
                         <div className="w-full h-full bg-black rounded-sm grid grid-cols-4 gap-px p-0.5">
-                          {[...Array(16)].map((_, k) => <span key={k} className={`rounded-[1px] ${Math.random()>0.5?'bg-white':'bg-black'}`}/>)}
+                          {[...Array(16)].map((_, k) => <span key={k} className={`rounded-[1px] ${k % 3 === 0 || k % 5 === 0 ?'bg-white':'bg-black'}`}/>)}
                         </div>
                       </div>
                       <div>
