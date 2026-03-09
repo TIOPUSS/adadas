@@ -1,0 +1,793 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id               String          @id @default(uuid())
+  name             String
+  slug             String          @unique
+  phone            String?
+  logoUrl          String?
+  sidebarLogoUrl               String?
+  billingPercentExisting       Float           @default(5)
+  billingPercentNew            Float           @default(20)
+  billingSetupDone             Boolean         @default(false)
+  billingValuePerConversation  Float           @default(1.50)
+  legacyContactsLocked         Boolean         @default(false)
+  active           Boolean         @default(true)
+  metaAccessToken  String?
+  metaPhoneId      String?
+  metaWabaId       String?
+  metaVerifyToken  String?
+  metaAppSecret    String?
+  whatsappProvider String          @default("meta")
+  groqApiKey       String?
+  googleApiKey     String?
+  openaiApiKey     String?
+  llmProvider      String?         @default("gemini")
+  llmFallback      String?         @default("openai")
+
+  primaryColor     String          @default("#2563EB")
+  secondaryColor   String          @default("#3B82F6")
+  accentColor      String          @default("#5A5A59")
+  darkMode         Boolean         @default(false)
+  customCss        String          @default("")
+  favicon          String          @default("")
+  loginBgUrl       String          @default("")
+
+  featureBot         Boolean       @default(true)
+  featureCommercial  Boolean       @default(true)
+  featureFinancial   Boolean       @default(false)
+  featureRag         Boolean       @default(false)
+  featureFlowBuilder Boolean       @default(false)
+  featureReports     Boolean       @default(true)
+  featureSla         Boolean       @default(true)
+  featureTeams       Boolean       @default(true)
+  featureBilling     Boolean       @default(false)
+
+  tenantType        String         @default("geral")
+
+  plan              String         @default("basic")
+  isTrial           Boolean        @default(false)
+  trialDays         Int            @default(3)
+  maxUsers          Int            @default(5)
+  maxContacts       Int            @default(500)
+  maxMessagesMonth  Int            @default(5000)
+  planExpiresAt     DateTime?
+  blockedReason     String?
+  blockedAt         DateTime?
+  lastActivityAt    DateTime?
+  internalNotes     String         @default("")
+  timezone          String         @default("America/Sao_Paulo")
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  users            User[]
+  departments      Department[]
+  contacts         Contact[]
+  messages         Message[]
+  auditLogs        AuditLog[]
+  slaMetrics       SLAMetric[]
+  hierarchyConfigs HierarchyConfig[]
+  hierarchyNodes   HierarchyNode[]
+  positions        Position[]
+  botConfig        BotConfig?
+  intentRules      IntentRule[]
+  knowledgeDocuments KnowledgeDocument[]
+  knowledgeChunks  KnowledgeChunk[]
+  commercialConfig CommercialConfig?
+  quotes           Quote[]
+  products         Product[]
+  vehicles         Vehicle[]
+  vacancies        Vacancy[]
+  jobApplications  JobApplication[]
+  billingRecords   BillingRecord[]
+
+  @@map("tenants")
+  @@index([metaPhoneId])
+  @@index([active])
+}
+
+model SuperAdmin {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  auditLogs SuperAdminAuditLog[]
+
+  @@map("super_admins")
+}
+
+model SuperAdminAuditLog {
+  id        String     @id @default(uuid())
+  adminId   String
+  action    String
+  tenantId  String?
+  details   String     @default("")
+  ipAddress String?
+  createdAt DateTime   @default(now())
+  admin     SuperAdmin @relation(fields: [adminId], references: [id])
+
+  @@index([adminId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("superadmin_audit_logs")
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  tenantId        String
+  name            String
+  category        String   @default("")
+  description     String   @default("")
+  concentration   String   @default("")
+  unit            String   @default("cápsulas")
+  defaultQuantity String   @default("60")
+  unitPrice       Float    @default(0)
+  available       Boolean  @default(true)
+  notes           String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, name])
+  @@map("products")
+}
+
+model Vehicle {
+  id          String   @id @default(uuid())
+  tenantId    String
+  title       String
+  description String   @default("")
+  price       Float    @default(0)
+  status      String   @default("disponivel")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@map("vehicles")
+}
+
+model BotConfig {
+  id              String   @id @default(uuid())
+  tenantId        String   @unique
+  enabled         Boolean  @default(true)
+  botName         String   @default("Assistente")
+  companyName     String   @default("")
+  avatarUrl       String   @default("")
+  personality     String   @default("formal")
+  temperature     Float    @default(0.2)
+  greetingMessage String   @default("Olá! Sou o assistente virtual. Como posso ajudar?")
+  fallbackMessage String   @default("Não entendi sua solicitação. Vou transferir para um atendente.")
+  transferMessage String   @default("Vou transferir você para o setor adequado. Aguarde um momento.")
+  offlineMessage  String   @default("No momento não temos atendentes disponíveis. Deixe sua mensagem que retornaremos em breve.")
+  persona         String   @default("Você é um assistente virtual profissional e simpático. Responda sempre em português brasileiro.")
+  businessHoursStart String @default("08:00")
+  businessHoursEnd   String @default("18:00")
+  priceHandling   String   @default("")
+  transferOnDiscount Boolean @default(false)
+  maxRetries      Int      @default(2)
+  confidenceThreshold Float @default(0.7)
+  ragEnabled      Boolean  @default(false)
+  ragTopK         Int      @default(5)
+  ragMinScore     Float    @default(0.3)
+  ragPromptTemplate String @default("Use o seguinte contexto da base de conhecimento para responder ao cliente de forma precisa e útil. Se a informação não estiver no contexto, diga que não possui essa informação e encaminhe para um atendente.\n\nCONTEXTO:\n{contexto}")
+  followupTemplateName     String @default("followup_reminder")
+  reengagementTemplateName String @default("hello_world")
+  paymentTemplateName      String @default("payment_reminder")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("bot_configs")
+}
+
+model KnowledgeDocument {
+  id           String           @id @default(uuid())
+  tenantId     String
+  title        String
+  description  String?
+  content      String
+  fileType     String           @default("text")
+  totalChunks  Int              @default(0)
+  status       String           @default("processing")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  tenant       Tenant           @relation(fields: [tenantId], references: [id])
+  chunks       KnowledgeChunk[]
+
+  @@unique([tenantId, title])
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@map("knowledge_documents")
+}
+
+model KnowledgeChunk {
+  id           String            @id @default(uuid())
+  tenantId     String
+  documentId   String
+  content      String
+  chunkIndex   Int
+  metadata      String?
+  search_vector Unsupported("tsvector")?
+  embedding     Unsupported("vector(3072)")?
+  createdAt     DateTime          @default(now())
+  tenant       Tenant            @relation(fields: [tenantId], references: [id])
+  document     KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([documentId])
+  @@map("knowledge_chunks")
+}
+
+model IntentRule {
+  id           String     @id @default(uuid())
+  tenantId     String
+  intentName   String
+  description  String?
+  keywords     String
+  departmentId String
+  priority     Int        @default(0)
+  active       Boolean    @default(true)
+  autoAssign   Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  tenant       Tenant     @relation(fields: [tenantId], references: [id])
+  department   Department @relation(fields: [departmentId], references: [id])
+
+  @@unique([tenantId, intentName])
+  @@index([tenantId, active])
+  @@index([departmentId])
+  @@map("intent_rules")
+}
+
+model User {
+  id               String           @id @default(uuid())
+  tenantId         String
+  name             String
+  email            String
+  password         String
+  role             String           @default("AGENT")
+  avatar           String?
+  status           String           @default("Offline")
+  departmentId     String?
+  positionId       String?
+  managerId        String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  tenant           Tenant           @relation(fields: [tenantId], references: [id])
+  auditLogs        AuditLog[]
+  assignedContacts Contact[]        @relation("ContactAssignment")
+  hierarchyNodes   HierarchyNode[]
+  createdMessages  Message[]        @relation("MessageSender")
+  slaMetrics       SLAMetric[]
+  department       Department?      @relation(fields: [departmentId], references: [id])
+  manager          User?            @relation("UserManager", fields: [managerId], references: [id])
+  subordinates     User[]           @relation("UserManager")
+  position         Position?        @relation(fields: [positionId], references: [id])
+  refreshTokens    RefreshToken[]
+  userDepartments  UserDepartment[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@index([departmentId])
+  @@index([managerId])
+  @@index([positionId])
+  @@index([role])
+  @@map("users")
+}
+
+model UserDepartment {
+  id           String     @id @default(uuid())
+  userId       String
+  departmentId String
+  isPrimary    Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, departmentId])
+  @@index([userId])
+  @@index([departmentId])
+  @@map("user_departments")
+}
+
+model Position {
+  id              String   @id @default(uuid())
+  tenantId        String
+  name            String
+  slug            String
+  level           Int      @default(0)
+  visibilityScope String   @default("self")
+  color           String   @default("gray")
+  icon            String   @default("user")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  users           User[]
+
+  @@unique([tenantId, name])
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@map("positions")
+}
+
+model Department {
+  id              String           @id @default(uuid())
+  tenantId        String
+  name            String
+  color           String?
+  description     String?
+  showInBot       Boolean          @default(false)
+  botKeywords     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  auditLogs       AuditLog[]
+  contacts        Contact[]
+  hierarchyNodes  HierarchyNode[]
+  slaMetrics      SLAMetric[]
+  users           User[]
+  intentRules     IntentRule[]
+  vacancies       Vacancy[]
+  userDepartments UserDepartment[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("departments")
+}
+
+model Contact {
+  id                  String      @id @default(uuid())
+  tenantId            String
+  remoteJid           String
+  name                String?
+  pushName            String?
+  avatar              String?
+  profilePictureUrl   String?
+  isBotActive         Boolean     @default(true)
+  status              String      @default("bot")
+  lifecycleStatus     String      @default("New")
+  tags                String?
+  departmentId        String?
+  assignedUserId      String?
+  unreadCount         Int         @default(0)
+  lastMessageAt       DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  blocked             Boolean     @default(false)
+  optIn               Boolean     @default(false)
+  lgpdConsent         Boolean     @default(false)
+  lgpdConsentAt       DateTime?
+  lgpdConsentIp       String?
+  conversationContext String?
+  conversationState   String      @default("IDLE")
+  detectedIntent      String?
+  commercialData      String?
+  cpf                 String?
+  empresa             String?
+  contactType         String      @default("lead")
+  linkedinUrl         String?
+  expectedSalary      Float?
+  skills              String?
+  resumeUrl           String?
+  employmentStatus    String?
+  isPreExisting       Boolean     @default(false)
+  lastBilledWindowAt  DateTime?
+  tenant              Tenant      @relation(fields: [tenantId], references: [id])
+  assignedUser        User?       @relation("ContactAssignment", fields: [assignedUserId], references: [id])
+  department          Department? @relation(fields: [departmentId], references: [id])
+  messages            Message[]
+  quotes              Quote[]
+  jobApplications     JobApplication[]
+
+  @@unique([tenantId, remoteJid])
+  @@index([tenantId])
+  @@index([departmentId])
+  @@index([assignedUserId])
+  @@index([lastMessageAt])
+  @@map("contacts")
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  tenantId  String
+  content   String
+  type      String   @default("text")
+  senderId  String?
+  status    String   @default("sent")
+  mediaType String?
+  mediaUrl  String?
+  contactId String
+  timestamp DateTime @default(now())
+  isFromMe  Boolean  @default(false)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  contact   Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  sender    User?    @relation("MessageSender", fields: [senderId], references: [id])
+
+  @@index([tenantId])
+  @@index([contactId, timestamp])
+  @@index([contactId, senderId, timestamp])
+  @@map("messages")
+}
+
+model HierarchyConfig {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  graphData   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("hierarchy_configs")
+}
+
+model HierarchyNode {
+  id           String          @id @default(uuid())
+  tenantId     String
+  type         String
+  label        String
+  color        String?
+  status       String          @default("online")
+  flowNodeId   String?
+  positionX    Float?
+  positionY    Float?
+  parentId     String?
+  userId       String?
+  departmentId String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  tenant       Tenant          @relation(fields: [tenantId], references: [id])
+  department   Department?     @relation(fields: [departmentId], references: [id])
+  parent       HierarchyNode?  @relation("HierarchyRelation", fields: [parentId], references: [id])
+  children     HierarchyNode[] @relation("HierarchyRelation")
+  user         User?           @relation(fields: [userId], references: [id])
+
+  @@index([tenantId])
+  @@index([parentId])
+  @@index([userId])
+  @@index([departmentId])
+  @@map("hierarchy_nodes")
+}
+
+model SLAMetric {
+  id           String      @id @default(uuid())
+  tenantId     String
+  departmentId String?
+  userId       String?
+  tmt          Float
+  responseRate Float
+  slaLevel     String
+  period       String
+  createdAt    DateTime    @default(now())
+  tenant       Tenant      @relation(fields: [tenantId], references: [id])
+  department   Department? @relation(fields: [departmentId], references: [id])
+  user         User?       @relation(fields: [userId], references: [id])
+
+  @@index([tenantId])
+  @@index([departmentId, createdAt])
+  @@index([userId, createdAt])
+  @@index([period, createdAt])
+  @@map("sla_metrics")
+}
+
+model AuditLog {
+  id           String      @id @default(uuid())
+  tenantId     String
+  userId       String
+  action       String
+  resource     String
+  resourceId   String
+  metadata     String?
+  ipAddress    String?
+  userAgent    String?
+  departmentId String?
+  createdAt    DateTime    @default(now())
+  tenant       Tenant      @relation(fields: [tenantId], references: [id])
+  department   Department? @relation(fields: [departmentId], references: [id])
+  user         User        @relation(fields: [userId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@index([resource, resourceId])
+  @@index([departmentId, createdAt])
+  @@map("audit_logs")
+}
+
+model CommercialConfig {
+  id                    String   @id @default(uuid())
+  tenantId              String   @unique
+  enabled               Boolean  @default(false)
+  pricingApiUrl         String   @default("")
+  pricingApiKey         String   @default("")
+  pricingApiMethod      String   @default("http")
+  marginPercent         Float    @default(0)
+  baseManipulationFee   Float    @default(45)
+  minimumFormulaPrice   Float    @default(0)
+  discountRules         String   @default("")
+  formulaGreeting       String   @default("Entendi que você precisa de uma fórmula! Vamos te ajudar. 😊")
+  askFormulaMessage     String   @default("Você já tem a receita ou fórmula em mãos? Pode ser uma foto ou o texto da fórmula.")
+  askRecipeMessage      String   @default("Por favor, envie a foto da receita ou digite a fórmula que precisa.")
+  invalidRecipeMessage  String   @default("Não conseguimos identificar uma receita válida na imagem. Poderia enviar outra foto mais clara ou digitar a fórmula?")
+  quoteIntroMessage     String   @default("Aqui está o orçamento para sua fórmula:")
+  quoteFooterMessage    String   @default("Este orçamento é válido por 24 horas. Deseja prosseguir com o pedido?")
+  noFormulaMessage      String   @default("Sem problemas! Você pode nos enviar a foto da receita ou descrever a fórmula por texto.")
+  visionModel           String   @default("gemini-2.5-flash")
+  commercialLlmProvider String   @default("gemini")
+  maxRetries            Int      @default(2)
+
+  defaultDiscountPercent  Float    @default(10)
+  loyaltyDiscountPercent  Float    @default(10)
+  loyaltyOrderThreshold   Int      @default(1)
+  competitorPhrases       String   @default("outra farmácia,farmácia x,mais barato em,concorrente,achei menor preço,preço menor")
+  discountOfferMessage    String   @default("{{nome_cliente}}, entendo sua preocupação! 😊 Consigo te oferecer um desconto especial de {{percentual_desconto}}%, ficando por *R$ {{valor_com_desconto}}*. Você economiza *R$ {{valor_economizado}}*! O que acha?")
+  loyaltyDiscountMessage  String   @default("{{nome_cliente}}, que bom te ver de volta! 🤩 Como cliente especial, preparei um desconto de {{percentual_desconto}}% exclusivo pra você. Seu orçamento fica por apenas *R$ {{valor_com_desconto}}*!")
+  competitorHandoffMessage String  @default("Entendo, {{nome_cliente}}! Vou te transferir para nosso time comercial que pode te ajudar com uma condição especial. Um momento! 🤝")
+  quoteRefusalMessage     String   @default("Sem problemas, {{nome_cliente}}! Posso saber o motivo? Talvez consiga te ajudar com uma condição melhor. 😊")
+
+  upsellEnabled           Boolean  @default(true)
+  upsellTemplates         String   @default("[]")
+  upsellMessage           String   @default("{{nome_cliente}}, clientes que compraram {{formula_nome}} também gostaram de:\n\n{{sugestoes}}\n\nDeseja adicionar algo ao pedido? 😊")
+  upsellRefusalMessage    String   @default("Sem problemas! Vamos seguir com o seu pedido principal. 👍")
+
+  deliveryEnabled         Boolean  @default(true)
+  deliveryAskMessage      String   @default("Como deseja receber seu pedido?\n\n📦 *1 - Envio* (Correio ou Motoboy)\n🏪 *2 - Retirada* na loja")
+  deliveryAddressMessage  String   @default("Ótimo! Por favor, envie o endereço completo para entrega (rua, número, bairro, cidade, CEP).")
+  deliveryFeeCuritiba     Float    @default(15)
+  deliveryFeeMetro        Float    @default(20)
+  freeShippingThreshold   Float    @default(400)
+  freeShippingMessage     String   @default("🎉 Boa notícia, {{nome_cliente}}! Seu pedido de *R$ {{valor_pedido}}* tem *FRETE GRÁTIS*! Você economizou R$ {{valor_frete}} na entrega!")
+  deliveryFeeMessage      String   @default("A taxa de entrega para {{regiao}} é de *R$ {{valor_frete}}*.\n\n📋 Resumo:\nProdutos: R$ {{valor_produtos}}\nEntrega: R$ {{valor_frete}}\n*Total: R$ {{valor_total}}*\n\nDeseja confirmar?")
+  pickupAddress           String   @default("")
+  pickupHours             String   @default("")
+  pickupMessage           String   @default("Perfeito! Você pode retirar seu pedido em:\n\n📍 *{{endereco_retirada}}*\n🕐 *Horário:* {{horario_funcionamento}}\n\nVamos finalizar o pagamento?")
+  curitibaCepRanges       String   @default("80000-83999")
+  metroCepRanges          String   @default("84000-84999")
+
+  paymentMethods          String   @default("pix,cartao,boleto")
+  pixKey                  String   @default("")
+  pixKeyType              String   @default("cpf")
+  paymentMessage          String   @default("Vamos ao pagamento! 💳\n\nValor total: *R$ {{valor_total}}*\n\nFormas de pagamento disponíveis:\n{{opcoes_pagamento}}\n\nQual prefere?")
+  pixConfirmMessage       String   @default("Aqui está a chave PIX para pagamento:\n\n🔑 *Chave ({{tipo_chave}}):* {{chave_pix}}\n💰 *Valor:* R$ {{valor_total}}\n\nApós o pagamento, envie o comprovante aqui! ✅")
+  orderConfirmMessage     String   @default("✅ Pedido confirmado, {{nome_cliente}}! 🎉\n\nResumo:\n{{resumo_pedido}}\n\nTotal: *R$ {{valor_total}}*\nPagamento: {{forma_pagamento}}\nEntrega: {{forma_entrega}}\n\nSeu pedido está sendo preparado! Qualquer dúvida, estamos aqui. 💊")
+
+  paymentGatewayProvider  String   @default("manual")
+  paymentGatewayApiKey    String   @default("")
+  paymentGatewaySecret    String   @default("")
+  paymentGatewaySandbox   Boolean  @default(true)
+  paymentWebhookSecret    String   @default("")
+  paymentLinkExpiry       Int      @default(24)
+  paymentFallbackTimeout  Int      @default(30)
+  paymentFallbackMessage  String   @default("{{nome_cliente}}, notei que o pagamento ainda não foi confirmado. Poderia enviar o comprovante aqui para agilizar? 😊")
+
+  followupEnabled         Boolean  @default(true)
+  followup2hMessage       String   @default("Oi {{nome_cliente}}! 😊 Lembrete: seu orçamento de *R$ {{valor_total}}* está aguardando pagamento. Precisa de ajuda? Estou por aqui!")
+  followup24hMessage      String   @default("{{nome_cliente}}, seu orçamento de *R$ {{valor_total}}* ainda está disponível, mas a validade expira em breve! ⏰ Deseja continuar com o pedido?")
+  followup48hMessage      String   @default("{{nome_cliente}}, preparei um cupom exclusivo de {{percentual_cupom}}% para você fechar o pedido! 🎁 O valor fica *R$ {{valor_com_cupom}}*. Aproveite, essa oferta é por tempo limitado!")
+  followup2hDelay         Int      @default(120)
+  followup24hDelay        Int      @default(1440)
+  followup48hDelay        Int      @default(2880)
+  followupCouponPercent   Float    @default(5)
+
+  postSaleEnabled         Boolean  @default(true)
+  thankYouMessage         String   @default("Muito obrigado pela compra, {{nome_cliente}}! 🎉💊\n\nSeu pedido #{{numero_pedido}} foi confirmado com sucesso.\n\n{{info_entrega}}\n\nQualquer dúvida, estamos aqui! 😊")
+  shippingEstimateDays    Int      @default(3)
+  shippingInfoMessage     String   @default("📦 Prazo estimado de entrega: {{prazo_dias}} dias úteis.\n🔗 Acompanhe seu pedido: {{link_rastreio}}")
+  pickupReadyMessage      String   @default("{{nome_cliente}}, seu pedido está pronto para retirada! 🎉\n\n📍 {{endereco_retirada}}\n🕐 {{horario_funcionamento}}\n\nTe esperamos!")
+  externalSyncEnabled     Boolean  @default(false)
+  externalSyncApiUrl      String   @default("")
+  externalSyncApiKey      String   @default("")
+  trackingUrlTemplate     String   @default("")
+
+  fcApiEnabled            Boolean  @default(false)
+  fcMode                  String   @default("agent")
+  fcApiBaseUrl            String   @default("https://formulacertaprodv2.fagrontech.com.br")
+  fcApiUsername            String   @default("")
+  fcApiPassword           String   @default("")
+  fcTenantId              String   @default("")
+  fcApiToken              String   @default("")
+  fcApiTokenExpiry        DateTime?
+  fcAgentUrl              String   @default("")
+  fcAgentApiKey           String   @default("")
+  fcSyncInterval          Int      @default(5)
+  fcAutoSyncOrders        Boolean  @default(true)
+  fcStatusMapping         String   @default("{}")
+  fcLastSyncAt            DateTime?
+  fcLastSyncStatus        String   @default("")
+  fcLastSyncError         String   @default("")
+
+  suggestWithoutRecipeMessage String @default("Não identifiquei uma receita válida. 📋 Gostaria de ver opções de produtos que não precisam de receita médica? (Responda *Sim* ou *Não*)")
+
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  tenant                Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("commercial_configs")
+}
+
+model Quote {
+  id              String   @id @default(uuid())
+  tenantId        String
+  contactId       String?
+  compounds       String
+  totalPrice      Float    @default(0)
+  marginApplied   Float    @default(0)
+  finalPrice      Float    @default(0)
+  priceBreakdown  String   @default("")
+  recipeRawText   String   @default("")
+  recipeImagePath String?
+  status          String   @default("pending")
+  validUntil      DateTime?
+
+  discountPercent   Float    @default(0)
+  discountAmount    Float    @default(0)
+  discountReason    String   @default("")
+  isLoyaltyDiscount Boolean  @default(false)
+
+  upsellItems       String   @default("[]")
+  upsellTotal       Float    @default(0)
+
+  deliveryMethod    String   @default("")
+  deliveryAddress   String   @default("")
+  deliveryCep       String   @default("")
+  deliveryRegion    String   @default("")
+  deliveryFee       Float    @default(0)
+  isFreeShipping    Boolean  @default(false)
+
+  orderTotal        Float    @default(0)
+  paymentMethod     String   @default("")
+  paymentStatus     String   @default("")
+  pixPayload        String   @default("")
+  orderStatus       String   @default("")
+
+  externalPaymentId String   @default("")
+  paymentLink       String   @default("")
+  paymentLinkSentAt DateTime?
+  paymentConfirmedAt DateTime?
+  gatewayProvider   String   @default("")
+  gatewayRawResponse String  @default("")
+
+  trackingCode      String   @default("")
+  trackingUrl       String   @default("")
+  shippingEstimate  String   @default("")
+  externalOrderId   String   @default("")
+  externalSyncedAt  DateTime?
+
+  fcOrderId         String   @default("")
+  fcOrderStatus     String   @default("")
+  fcSyncedAt        DateTime?
+  fcSyncError       String   @default("")
+  fcPayload         String   @default("")
+
+  followupCouponApplied Boolean @default(false)
+  followupCouponPercent Float   @default(0)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  contact         Contact?  @relation(fields: [contactId], references: [id])
+
+  @@index([tenantId])
+  @@index([contactId])
+  @@index([status])
+  @@index([orderStatus])
+  @@index([externalPaymentId])
+  @@index([paymentStatus])
+  @@map("quotes")
+}
+
+model MessageDedup {
+  id          String   @id
+  processedAt DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+  @@map("message_dedup")
+}
+
+model Vacancy {
+  id           String           @id @default(uuid())
+  tenantId     String
+  title        String
+  description  String?
+  departmentId String?
+  status       String           @default("open")
+  salary       Float?
+  location     String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  tenant       Tenant           @relation(fields: [tenantId], references: [id])
+  department   Department?      @relation(fields: [departmentId], references: [id])
+  applications JobApplication[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([departmentId])
+  @@map("vacancies")
+}
+
+model JobApplication {
+  id          String    @id @default(uuid())
+  tenantId    String
+  vacancyId   String
+  contactId   String
+  stage       String    @default("novo")
+  notes       String?
+  score       Float?
+  resumeUrl   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  vacancy     Vacancy   @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+  contact     Contact   @relation(fields: [contactId], references: [id])
+
+  @@unique([vacancyId, contactId])
+  @@index([tenantId])
+  @@index([vacancyId])
+  @@index([contactId])
+  @@map("job_applications")
+}
+
+model RefreshToken {
+  id          String   @id @default(uuid())
+  userId      String
+  tenantId    String
+  tokenHash   String   @unique
+  deviceInfo  String   @default("")
+  ipAddress   String   @default("")
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime @default(now())
+  lastUsedAt  DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model BillingRecord {
+  id                     String   @id @default(uuid())
+  tenantId               String
+  month                  Int
+  year                   Int
+  conversationsExisting  Int      @default(0)
+  conversationsNew       Int      @default(0)
+  valuePerConversation   Float    @default(1.50)
+  percentExisting        Float    @default(5)
+  percentNew             Float    @default(20)
+  totalExisting          Float    @default(0)
+  totalNew               Float    @default(0)
+  totalDue               Float    @default(0)
+  status                 String   @default("pending")
+  calculatedAt           DateTime @default(now())
+  billingType            String   @default("conversation")
+  saleValue              Float    @default(0)
+  aceleraFee             Float    @default(0)
+  contactType            String   @default("existing")
+  quoteId                String?
+  contactId              String?
+  tenant                 Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, quoteId, billingType])
+  @@index([tenantId])
+  @@index([month, year])
+  @@index([quoteId])
+  @@map("billing_records")
+}

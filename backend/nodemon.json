@@ -1,0 +1,12 @@
+{
+    "ignore": [
+        "auth_info_baileys/**",
+        "node_modules/**",
+        "whatsapp_data.json"
+    ],
+    "watch": [
+        "src/**/*.ts",
+        "*.json"
+    ],
+    "ext": "ts,json"
+}
