@@ -20,15 +20,30 @@ fi
 echo "Running database migrations..."
 cd "$WORKSPACE_DIR/backend" && npx prisma migrate deploy 2>/dev/null || npx prisma db push --skip-generate 2>/dev/null || echo "DB migration skipped (may not be needed)"
 
+FRONTEND_DIR="$WORKSPACE_DIR/frontend"
+NEXT_BUILD="$FRONTEND_DIR/.next"
+
+if [ ! -f "$NEXT_BUILD/prerender-manifest.json" ]; then
+  echo "Building frontend for production..."
+  cd "$FRONTEND_DIR" && NODE_ENV=production npx next build 2>&1 | tail -20
+  if [ $? -ne 0 ]; then
+    echo "WARNING: Production build failed"
+  else
+    echo "Frontend build completed"
+  fi
+else
+  echo "Frontend production build exists, skipping build"
+fi
+
 echo "Starting Backend on port 3002..."
 cd "$WORKSPACE_DIR/backend" && npm run dev > /tmp/backend.log 2>&1 &
 BACKEND_PID=$!
 echo "Backend started (PID: $BACKEND_PID)"
 
-echo "Starting Frontend on port 5001..."
-cd "$WORKSPACE_DIR/frontend" && BACKEND_PORT=3002 npx next dev --turbopack -p 5001 -H 0.0.0.0 > /tmp/frontend.log 2>&1 &
+echo "Starting Frontend on port 5001 (production mode)..."
+cd "$FRONTEND_DIR" && BACKEND_PORT=3002 npx next start -p 5001 -H 0.0.0.0 > /tmp/frontend.log 2>&1 &
 FRONTEND_PID=$!
-echo "Frontend started in DEV mode (PID: $FRONTEND_PID)"
+echo "Frontend started in PRODUCTION mode (PID: $FRONTEND_PID)"
 
 echo "Waiting for frontend to be ready..."
 for i in $(seq 1 30); do
@@ -44,12 +59,11 @@ cd "$WORKSPACE_DIR" && FRONTEND_PORT=5001 BACKEND_PORT=3002 PROXY_PORT=5000 node
 PROXY_PID=$!
 echo "Proxy started (PID: $PROXY_PID)"
 
-echo "=== Application starting ==="
-echo "  Frontend -> localhost:5001"
+echo "=== Application running ==="
+echo "  Frontend -> localhost:5001 (production)"
 echo "  Backend  -> localhost:3002"
 echo "  Proxy    -> localhost:5000 (main access point)"
 echo ""
-echo "Monitoring services..."
 
 sleep 3
 echo "--- Backend Status ---"
