@@ -26,8 +26,8 @@ externalPort = 3000
 PORT = "5000"
 
 [deployment]
-deploymentTarget = "vm"
-run = ["bash", "setup-and-start.sh"]
+deploymentTarget = "autoscale"
+run = ["node", "./dist/index.cjs"]
 build = ["npm", "run", "build"]
 
 [workflows]
@@ -58,3 +58,11 @@ waitForPort = 5000
 
 [userenv.shared]
 ENCRYPTION_KEY = "9c36e7cdf03819185f71393aa7901c2e7324a8db1a870e42aaf5955b88f2b6e2"
+JWT_SECRET = "47ea74ef89bd83070def8cd8ce421e7e2bd5295d7cb2b6a2c6817c65ba5c8b45"
+JWT_REFRESH_SECRET = "7632fd1f631d228945f99ed026709f9d155ca898c6a2ac72a374c207d973460a"
+SUPERADMIN_JWT_SECRET = "87c67173b411f0c6ec1826251e4bcf80aefeba5ef760d8cd153bcbc09eb79ee2"
+SETUP_TOKEN = "bdc4c5b13e87f0a98619f866d4d4d796"
+NODE_ENV = "development"
+BACKEND_PORT = "3002"
+FRONTEND_PORT = "5001"
+PROXY_PORT = "5000"

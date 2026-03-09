@@ -17,34 +17,8 @@ if [ ! -d "$WORKSPACE_DIR/frontend/node_modules" ]; then
   echo "Frontend dependencies installed"
 fi
 
-FRONTEND_DIR="$WORKSPACE_DIR/frontend"
-NEXT_BUILD="$FRONTEND_DIR/.next"
-NEED_BUILD=false
-
-if [ ! -d "$NEXT_BUILD" ]; then
-  NEED_BUILD=true
-elif [ ! -f "$NEXT_BUILD/.build_marker" ]; then
-  NEED_BUILD=true
-else
-  NEWEST_SRC=$(find "$FRONTEND_DIR/src" -type f -newer "$NEXT_BUILD/.build_marker" 2>/dev/null | head -1)
-  if [ -n "$NEWEST_SRC" ]; then
-    NEED_BUILD=true
-  fi
-fi
-
-if [ "$NEED_BUILD" = true ]; then
-  echo "Building frontend for production..."
-  cd "$FRONTEND_DIR" && npx next build 2>&1 | tail -20
-  if [ $? -eq 0 ]; then
-    date +%s > "$NEXT_BUILD/.build_marker"
-    echo "Frontend build completed successfully"
-  else
-    echo "WARNING: Frontend build failed, falling back to dev mode"
-    FALLBACK_DEV=true
-  fi
-else
-  echo "Frontend build is up to date, skipping build"
-fi
+echo "Running database migrations..."
+cd "$WORKSPACE_DIR/backend" && npx prisma migrate deploy 2>/dev/null || npx prisma db push --skip-generate 2>/dev/null || echo "DB migration skipped (may not be needed)"
 
 echo "Starting Backend on port 3002..."
 cd "$WORKSPACE_DIR/backend" && npm run dev > /tmp/backend.log 2>&1 &
@@ -52,14 +26,9 @@ BACKEND_PID=$!
 echo "Backend started (PID: $BACKEND_PID)"
 
 echo "Starting Frontend on port 5001..."
-if [ "$FALLBACK_DEV" = true ]; then
-  cd "$FRONTEND_DIR" && BACKEND_PORT=3002 npx next dev --turbopack -p 5001 -H 0.0.0.0 > /tmp/frontend.log 2>&1 &
-  echo "Frontend started in DEV mode (PID: $!)"
-else
-  cd "$FRONTEND_DIR" && BACKEND_PORT=3002 npx next start -p 5001 -H 0.0.0.0 > /tmp/frontend.log 2>&1 &
-  echo "Frontend started in PRODUCTION mode (PID: $!)"
-fi
+cd "$WORKSPACE_DIR/frontend" && BACKEND_PORT=3002 npx next dev --turbopack -p 5001 -H 0.0.0.0 > /tmp/frontend.log 2>&1 &
 FRONTEND_PID=$!
+echo "Frontend started in DEV mode (PID: $FRONTEND_PID)"
 
 echo "Starting Proxy on port 5000..."
 cd "$WORKSPACE_DIR" && FRONTEND_PORT=5001 BACKEND_PORT=3002 PROXY_PORT=5000 node proxy.cjs > /tmp/proxy.log 2>&1 &
@@ -73,9 +42,12 @@ echo "  Proxy    -> localhost:5000 (main access point)"
 echo ""
 echo "Monitoring services..."
 
-sleep 5
+sleep 8
 echo "--- Backend Status ---"
 tail -10 /tmp/backend.log 2>/dev/null || echo "(no backend log yet)"
+echo ""
+echo "--- Frontend Status ---"
+tail -5 /tmp/frontend.log 2>/dev/null || echo "(no frontend log yet)"
 echo ""
 echo "--- Proxy Status ---"
 tail -5 /tmp/proxy.log 2>/dev/null || echo "(no proxy log yet)"
