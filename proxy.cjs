@@ -3,7 +3,7 @@ const httpProxy = require('http-proxy');
 
 const FRONTEND_PORT = parseInt(process.env.FRONTEND_PORT || '5001', 10);
 const BACKEND_PORT = parseInt(process.env.BACKEND_PORT || '3002', 10);
-const PROXY_PORT = parseInt(process.env.PROXY_PORT || '5000', 10);
+const PROXY_PORT = parseInt(process.env.PROXY_PORT || '8080', 10);
 
 const proxy = httpProxy.createProxyServer({ ws: true, xfwd: true });
 

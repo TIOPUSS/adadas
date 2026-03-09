@@ -1,4 +1,4 @@
-import './config/env'; // Validate env vars first
+import { env } from './config/env';
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
@@ -62,7 +62,7 @@ process.on('uncaughtException', async (error) => {
 });
 
 const app = express();
-const port = parseInt(process.env.BACKEND_PORT || '3002', 10);
+const port = env.PORT;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const DEFAULT_PROVIDER = (process.env.WHATSAPP_PROVIDER || 'meta') as 'meta' | 'baileys';
 
@@ -152,19 +152,18 @@ app.get('/health', async (_req, res) => {
 
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim()).filter(Boolean)
-  : IS_PRODUCTION
-    ? []
-    : [];
+  : [];
 
 if (IS_PRODUCTION && ALLOWED_ORIGINS.length === 0) {
-  logger.warn('ALLOWED_ORIGINS not set in production - CORS will block all cross-origin requests. Set ALLOWED_ORIGINS env var.');
+  logger.warn('ALLOWED_ORIGINS not set in production. Requests through the proxy (no Origin header) will work. Direct browser requests may be blocked. Set ALLOWED_ORIGINS env var for direct frontend access.');
 }
 
 function isOriginAllowed(origin: string): boolean {
   if (!IS_PRODUCTION) {
-    if (origin === 'http://localhost:5000' || origin === 'http://localhost:3000') return true;
+    if (origin === 'http://localhost:5000' || origin === 'http://localhost:5001' || origin === 'http://localhost:3000') return true;
     if (origin.endsWith('.replit.dev') || origin.endsWith('.repl.co') || origin.endsWith('.replit.app')) return true;
   }
+  if (process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL) return true;
   for (const allowed of ALLOWED_ORIGINS) {
     if (allowed.includes('*')) {
       const escaped = allowed.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');

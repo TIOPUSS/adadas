@@ -22,19 +22,36 @@ O workflow "Start application" executa `bash setup-and-start.sh`, que:
 4. Inicia o frontend Next.js na porta 5001
 5. Inicia o proxy na porta 5000 (roteia o tráfego entre frontend e backend)
 
-Para forçar rebuild do frontend: apagar `frontend/.next/.build_marker` e reiniciar.
+Para forçar rebuild do frontend: apagar `frontend/.next/` e reiniciar.
 
 ## Deploy VPS
 
-O script `deploy-vps.sh` faz tudo automaticamente:
-1. Instala dependências (backend + frontend + proxy)
-2. Gera Prisma Client
-3. Build do frontend
-4. Inicia 3 processos com PM2: backend + frontend + proxy
+Usar PM2 com `ecosystem.config.cjs`:
+```bash
+npm run install:all
+npm run build:frontend
+pm2 start ecosystem.config.cjs
+```
+
+Env vars obrigatórias na VPS:
+- `DATABASE_URL` — PostgreSQL com pgvector
+- `JWT_SECRET` — mínimo 32 caracteres
+- `JWT_REFRESH_SECRET` — mínimo 16 caracteres
+- `SUPERADMIN_JWT_SECRET` — mínimo 16 caracteres
+- `SETUP_TOKEN` — mínimo 8 caracteres
+- `ENCRYPTION_KEY` — exatamente 64 caracteres hex (32 bytes)
+- `ALLOWED_ORIGINS` — ex: `https://seudominio.com`
+- `FRONTEND_URL` — ex: `https://seudominio.com`
+
+Meta WhatsApp (se usar):
+- `META_VERIFY_TOKEN` — token de verificação configurado no painel da Meta
+- `META_APP_SECRET` — para validação de assinatura dos webhooks
+- `META_ACCESS_TOKEN` — token de acesso global (fallback)
+- `META_PHONE_NUMBER_ID` — ID do número (fallback)
 
 **Arquitetura de rede (idêntica no Replit e VPS):**
 ```
-NGINX (443) → proxy.cjs (8080) → Frontend (5000) ou Backend (3001)
+NGINX (443) → proxy.cjs (8080) → Frontend (5001) ou Backend (3002)
 ```
 
 O `proxy.cjs` é o ponto central de roteamento:

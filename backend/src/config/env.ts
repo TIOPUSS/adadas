@@ -8,7 +8,7 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 
 const envSchema = z.object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-    PORT: z.coerce.number().default(3001),
+    PORT: z.coerce.number().default(3002),
     DATABASE_URL: z.string().min(1),
     JWT_SECRET: z.string().min(1),
     JWT_REFRESH_SECRET: IS_PROD ? z.string().min(16, 'JWT_REFRESH_SECRET must be at least 16 chars in production') : z.string().optional(),

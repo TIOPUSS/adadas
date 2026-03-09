@@ -12,8 +12,13 @@ const META_APP_SECRET = process.env.META_APP_SECRET || '';
 function verifyWebhookSignature(req: express.Request, rawBody: Buffer, appSecret?: string): boolean {
     const secret = appSecret || META_APP_SECRET;
     if (!secret) {
-        logger.error('[Webhook] META_APP_SECRET not configured - rejecting webhook for security');
-        return false;
+        const isProd = process.env.NODE_ENV === 'production';
+        if (isProd) {
+            logger.error('[Webhook] META_APP_SECRET not configured in production - rejecting webhook for security');
+            return false;
+        }
+        logger.warn('[Webhook] No META_APP_SECRET configured (dev mode) - skipping signature verification');
+        return true;
     }
     const signature = req.headers['x-hub-signature-256'] as string;
     if (!signature) {
@@ -39,53 +44,88 @@ router.get('/webhook', async (req, res) => {
     const token = req.query['hub.verify_token'] as string;
     const challenge = req.query['hub.challenge'] as string;
 
-    const metaProvider = getMetaProvider();
-    const result = metaProvider.verifyWebhook?.(mode, token, challenge);
-    if (result) {
-        return res.status(200).send(result);
+    logger.info({ mode, hasToken: !!token, hasChallenge: !!challenge }, '[Webhook] Verification request received');
+
+    if (!mode || !token || !challenge) {
+        logger.warn('[Webhook] Missing required query params (hub.mode, hub.verify_token, hub.challenge)');
+        return res.status(400).send('Missing required parameters');
     }
 
-    if (mode === 'subscribe') {
+    if (mode !== 'subscribe') {
+        logger.warn({ mode }, '[Webhook] Invalid hub.mode');
+        return res.status(403).send('Invalid mode');
+    }
+
+    const metaProvider = getMetaProvider();
+    const globalResult = metaProvider.verifyWebhook?.(mode, token, challenge);
+    if (globalResult) {
+        logger.info('[Webhook] Verified via global META_VERIFY_TOKEN');
+        return res.status(200).send(globalResult);
+    }
+
+    try {
         const tenants = await prisma.tenant.findMany({
             where: { active: true, metaVerifyToken: { not: null } },
             select: { id: true, metaVerifyToken: true },
         });
-        const matched = tenants.find(t => {
+
+        for (const t of tenants) {
             try {
                 const decrypted = decryptIfNeeded(t.metaVerifyToken);
-                return decrypted === token;
+                if (decrypted === token) {
+                    logger.info({ tenantId: t.id }, '[Webhook] Verified via tenant metaVerifyToken');
+                    return res.status(200).send(challenge);
+                }
             } catch {
-                return t.metaVerifyToken === token;
+                if (t.metaVerifyToken === token) {
+                    logger.info({ tenantId: t.id }, '[Webhook] Verified via tenant metaVerifyToken (unencrypted)');
+                    return res.status(200).send(challenge);
+                }
             }
-        });
-        if (matched) {
-            logger.info({ tenantId: matched.id }, '[Webhook] Verify token matched tenant');
-            return res.status(200).send(challenge);
         }
+    } catch (err) {
+        logger.error({ err }, '[Webhook] Error looking up tenant verify tokens');
     }
 
+    logger.warn({ tokenReceived: token.substring(0, 4) + '***' }, '[Webhook] No matching verify token found');
     res.status(403).send('Forbidden');
 });
 
-router.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+router.post('/webhook', express.raw({ type: 'application/json', limit: '10mb' }), async (req, res) => {
     try {
         const rawBody = req.body as Buffer;
-        const body = JSON.parse(rawBody.toString('utf8'));
+
+        if (!rawBody || rawBody.length === 0) {
+            logger.error('[Webhook] Empty body received');
+            return res.status(200).send('EVENT_RECEIVED');
+        }
+
+        let body: any;
+        try {
+            body = JSON.parse(rawBody.toString('utf8'));
+        } catch (parseErr) {
+            logger.error({ err: parseErr }, '[Webhook] Failed to parse JSON body');
+            return res.status(200).send('EVENT_RECEIVED');
+        }
 
         let tenantSecret: string | undefined;
-        if (body.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id) {
-            const phoneId = body.entry[0].changes[0].value.metadata.phone_number_id;
-            const tenant = await prisma.tenant.findFirst({
-                where: { metaPhoneId: phoneId, active: true },
-                select: { metaAppSecret: true },
-            });
-            if (tenant?.metaAppSecret) {
-                try {
-                    const { decryptIfNeeded } = require('../lib/crypto');
-                    tenantSecret = decryptIfNeeded(tenant.metaAppSecret) || undefined;
-                } catch {
-                    tenantSecret = tenant.metaAppSecret;
+        const phoneId = body.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id;
+
+        if (phoneId) {
+            try {
+                const tenant = await prisma.tenant.findFirst({
+                    where: { metaPhoneId: phoneId, active: true },
+                    select: { metaAppSecret: true },
+                });
+                if (tenant?.metaAppSecret) {
+                    try {
+                        tenantSecret = decryptIfNeeded(tenant.metaAppSecret) || undefined;
+                    } catch {
+                        tenantSecret = tenant.metaAppSecret;
+                    }
                 }
+            } catch (dbErr) {
+                logger.error({ err: dbErr, phoneId }, '[Webhook] Error looking up tenant app secret');
             }
         }
 
@@ -94,11 +134,8 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
             return res.status(401).send('Invalid signature');
         }
 
-        // Respond immediately to Meta — never let the processing block the 200 response
-        // Meta retries if it doesn't get a 200 within ~5s, causing duplicate processing
         res.status(200).send('EVENT_RECEIVED');
 
-        // Process asynchronously after responding
         setImmediate(async () => {
             try {
                 const metaProvider = getMetaProvider();
@@ -108,7 +145,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
             }
         });
     } catch (error) {
-        logger.error({ err: error }, '[Webhook] Error parsing webhook');
+        logger.error({ err: error }, '[Webhook] Error processing webhook');
         res.status(200).send('EVENT_RECEIVED');
     }
 });
