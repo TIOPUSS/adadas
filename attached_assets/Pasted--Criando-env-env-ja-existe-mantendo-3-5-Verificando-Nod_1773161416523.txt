@@ -1,0 +1,138 @@
+] Criando .env...
+  .env ja existe, mantendo
+
+[3/5] Verificando Node.js...
+  Node.js global: v20.18.0
+
+[4/5] Instalando dependencias (npm install)...
+    run `npm fund` for details
+
+  found 0 vulnerabilities
+  Pronto!
+
+[5/5] Testando conexao com Firebird...
+  Aviso: ERRO:Dynamic SQL Error, SQL error code = -204, Table unknown, RDB, At line 1, column 29
+  Verifique .env (senha/caminho do banco)
+
+============================================
+   INSTALACAO CONCLUIDA! v1.1.0
+============================================
+
+  API_KEY: fdcd45b051658569eff4c9c02f6502f5c50dabf4641cd4373e97b6c0a4a2d634
+
+  Iniciando servidor na porta 3002...
+  Health: http://localhost:3002/api/health
+  Ctrl+C para parar
+
+[2026-03-10 13:36:18.349 -0300] INFO (9192): FC Agent v1.1.0 rodando na porta 3002
+    port: 3002
+    firebirdHost: "localhost"
+    firebirdDatabase: "C:\FCerta\DB\ALTERDB.ib"
+    apiKeyConfigured: true
+[2026-03-10 13:38:43.854 -0300] INFO (9192): Shutting down FC Agent...
+    signal: "SIGINT"
+[2026-03-10 13:38:43.855 -0300] INFO (9192): FC Agent encerrado
+PS C:\fc-agent> ^C
+PS C:\fc-agent> # Ver se tem ngrok rodando
+>> Get-Process -Name ngrok -ErrorAction SilentlyContinue
+>>
+>> # Ver se tem Cloudflare Tunnel (cloudflared)
+>> Get-Process -Name cloudflared -ErrorAction SilentlyContinue
+>>
+>> # Ver se tem algum serviço de túnel rodando (lista tudo que pode ser túnel)
+>> Get-Process | Where-Object { $_.ProcessName -match 'ngrok|cloudflared|localtunnel|bore|frp|zrok|pagekite' }
+>>
+>> # Ver todas as portas escutando (procura a 3002
+PS C:\fc-agent> # Ver se tem ngrok rodando
+>> Get-Process -Name ngrok -ErrorAction SilentlyContinue
+>>
+>> # Ver se tem Cloudflare Tunnel (cloudflared)
+>> Get-Process -Name cloudflared -ErrorAction SilentlyContinue
+>>
+>> # Ver se tem algum serviço de túnel rodando (lista tudo que pode ser túnel)
+>> Get-Process | Where-Object { $_.ProcessName -match 'ngrok|cloudflared|localtunnel|bore|frp|zrok|pagekite' }
+>>
+>> # Ver todas as portas escutando (procura a 3002 e qualquer túnel)
+>> netstat -ano | findstr "LISTENING"
+  TCP    0.0.0.0:80             0.0.0.0:0              LISTENING       4
+  TCP    0.0.0.0:88             0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:135            0.0.0.0:0              LISTENING       1132
+  TCP    0.0.0.0:389            0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:443            0.0.0.0:0              LISTENING       4
+  TCP    0.0.0.0:445            0.0.0.0:0              LISTENING       4
+  TCP    0.0.0.0:464            0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:593            0.0.0.0:0              LISTENING       1132
+  TCP    0.0.0.0:636            0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:1947           0.0.0.0:0              LISTENING       15956
+  TCP    0.0.0.0:2291           0.0.0.0:0              LISTENING       5012
+  TCP    0.0.0.0:3050           0.0.0.0:0              LISTENING       6004
+  TCP    0.0.0.0:3268           0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:3269           0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:3387           0.0.0.0:0              LISTENING       4
+  TCP    0.0.0.0:3389           0.0.0.0:0              LISTENING       1300
+  TCP    0.0.0.0:5130           0.0.0.0:0              LISTENING       4468
+  TCP    0.0.0.0:5357           0.0.0.0:0              LISTENING       4
+  TCP    0.0.0.0:5504           0.0.0.0:0              LISTENING       9440
+  TCP    0.0.0.0:5985           0.0.0.0:0              LISTENING       4
+  TCP    0.0.0.0:7070           0.0.0.0:0              LISTENING       4980
+  TCP    0.0.0.0:9389           0.0.0.0:0              LISTENING       5068
+  TCP    0.0.0.0:47001          0.0.0.0:0              LISTENING       4
+  TCP    0.0.0.0:49664          0.0.0.0:0              LISTENING       764
+  TCP    0.0.0.0:49665          0.0.0.0:0              LISTENING       1300
+  TCP    0.0.0.0:49666          0.0.0.0:0              LISTENING       1444
+  TCP    0.0.0.0:49667          0.0.0.0:0              LISTENING       2088
+  TCP    0.0.0.0:49668          0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:49672          0.0.0.0:0              LISTENING       2976
+  TCP    0.0.0.0:49674          0.0.0.0:0              LISTENING       3924
+  TCP    0.0.0.0:49676          0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:49677          0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:49679          0.0.0.0:0              LISTENING       864
+  TCP    0.0.0.0:49680          0.0.0.0:0              LISTENING       4468
+  TCP    0.0.0.0:49695          0.0.0.0:0              LISTENING       4336
+  TCP    0.0.0.0:49707          0.0.0.0:0              LISTENING       836
+  TCP    0.0.0.0:49708          0.0.0.0:0              LISTENING       9432
+  TCP    0.0.0.0:49722          0.0.0.0:0              LISTENING       3436
+  TCP    0.0.0.0:49990          0.0.0.0:0              LISTENING       5044
+  TCP    127.0.0.1:53           0.0.0.0:0              LISTENING       3436
+  TCP    192.168.20.250:53      0.0.0.0:0              LISTENING       3436
+  TCP    192.168.20.250:139     0.0.0.0:0              LISTENING       4
+  TCP    [::]:80                [::]:0                 LISTENING       4
+  TCP    [::]:88                [::]:0                 LISTENING       864
+  TCP    [::]:135               [::]:0                 LISTENING       1132
+  TCP    [::]:389               [::]:0                 LISTENING       864
+  TCP    [::]:443               [::]:0                 LISTENING       4
+  TCP    [::]:445               [::]:0                 LISTENING       4
+  TCP    [::]:464               [::]:0                 LISTENING       864
+  TCP    [::]:593               [::]:0                 LISTENING       1132
+  TCP    [::]:636               [::]:0                 LISTENING       864
+  TCP    [::]:1947              [::]:0                 LISTENING       15956
+  TCP    [::]:3268              [::]:0                 LISTENING       864
+  TCP    [::]:3269              [::]:0                 LISTENING       864
+  TCP    [::]:3387              [::]:0                 LISTENING       4
+  TCP    [::]:3389              [::]:0                 LISTENING       1300
+  TCP    [::]:5357              [::]:0                 LISTENING       4
+  TCP    [::]:5504              [::]:0                 LISTENING       9440
+  TCP    [::]:5985              [::]:0                 LISTENING       4
+  TCP    [::]:7070              [::]:0                 LISTENING       4980
+  TCP    [::]:9389              [::]:0                 LISTENING       5068
+  TCP    [::]:47001             [::]:0                 LISTENING       4
+  TCP    [::]:49664             [::]:0                 LISTENING       764
+  TCP    [::]:49665             [::]:0                 LISTENING       1300
+  TCP    [::]:49666             [::]:0                 LISTENING       1444
+  TCP    [::]:49667             [::]:0                 LISTENING       2088
+  TCP    [::]:49668             [::]:0                 LISTENING       864
+  TCP    [::]:49672             [::]:0                 LISTENING       2976
+  TCP    [::]:49674             [::]:0                 LISTENING       3924
+  TCP    [::]:49676             [::]:0                 LISTENING       864
+  TCP    [::]:49677             [::]:0                 LISTENING       864
+  TCP    [::]:49679             [::]:0                 LISTENING       864
+  TCP    [::]:49680             [::]:0                 LISTENING       4468
+  TCP    [::]:49695             [::]:0                 LISTENING       4336
+  TCP    [::]:49707             [::]:0                 LISTENING       836
+  TCP    [::]:49708             [::]:0                 LISTENING       9432
+  TCP    [::]:49722             [::]:0                 LISTENING       3436
+  TCP    [::]:49990             [::]:0                 LISTENING       5044
+  TCP    [::1]:53               [::]:0                 LISTENING       3436
+  TCP    [2804:d55:403d:1900:7f76:2985:3ba1:e74]:53  [::]:0                 LISTENING       3436
+  TCP    [fe80::ad63:9358:fc35:eb4e%6]:53  [::]:0                 LISTENING       3436
+PS C:\fc-agent>
