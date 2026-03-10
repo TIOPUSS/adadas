@@ -1,57 +1,47 @@
 $ErrorActionPreference = "Stop"
-  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-  $DIR = "C:\fc-agent"
-  $API_KEY = "fdcd45b051658569eff4c9c02f6502f5c50dabf4641cd4373e97b6c0a4a2d634"
-  $FB_DB = "C:\FCerta\DB\ALTERDB.ib"
+$DIR = "C:\fc-agent"
+$API_KEY = "fdcd45b051658569eff4c9c02f6502f5c50dabf4641cd4373e97b6c0a4a2d634"
+$FB_DB = "C:\FCerta\DB\ALTERDB.ib"
 
-  Write-Host ""
-  Write-Host "============================================" -ForegroundColor Cyan
-  Write-Host "   FC Agent v1.1.0 - Instalacao Automatica" -ForegroundColor Cyan
-  Write-Host "============================================" -ForegroundColor Cyan
-  Write-Host ""
+Write-Host ""
+Write-Host "============================================" -ForegroundColor Cyan
+Write-Host "   FC Agent v1.1.0 - Instalacao Automatica" -ForegroundColor Cyan
+Write-Host "============================================" -ForegroundColor Cyan
+Write-Host ""
 
-  # Step 1: Create directories
-  New-Item -ItemType Directory -Path $DIR -Force | Out-Null
-  New-Item -ItemType Directory -Path "$DIR\dist\\config" -Force | Out-Null
+New-Item -ItemType Directory -Path $DIR -Force | Out-Null
+New-Item -ItemType Directory -Path "$DIR\dist\config" -Force | Out-Null
 New-Item -ItemType Directory -Path "$DIR\dist" -Force | Out-Null
-New-Item -ItemType Directory -Path "$DIR\dist\\lib" -Force | Out-Null
-New-Item -ItemType Directory -Path "$DIR\dist\\middleware" -Force | Out-Null
-New-Item -ItemType Directory -Path "$DIR\dist\\routes" -Force | Out-Null
-New-Item -ItemType Directory -Path "$DIR\dist\\services" -Force | Out-Null
+New-Item -ItemType Directory -Path "$DIR\dist\lib" -Force | Out-Null
+New-Item -ItemType Directory -Path "$DIR\dist\middleware" -Force | Out-Null
+New-Item -ItemType Directory -Path "$DIR\dist\routes" -Force | Out-Null
+New-Item -ItemType Directory -Path "$DIR\dist\services" -Force | Out-Null
 
 Write-Host "[1/5] Escrevendo arquivos do FC Agent..." -ForegroundColor Cyan
 
-Set-Content -Path "$DIR\package.json" -Value @'
-{
+$pkgJson = @"
+{{
   "name": "fc-agent",
   "version": "1.1.0",
-  "description": "Formula Certa Agent - Acesso direto ao banco Firebird do ERP",
+  "description": "Formula Certa Agent",
   "main": "dist/index.js",
-  "scripts": {
-    "dev": "ts-node src/index.ts",
-    "build": "tsc",
+  "scripts": {{
     "start": "node dist/index.js",
     "start:pm2": "pm2 start dist/index.js --name fc-agent"
-  },
-  "dependencies": {
+  }},
+  "dependencies": {{
     "express": "^4.21.0",
     "node-firebird": "^1.1.8",
     "dotenv": "^16.4.5",
     "pino": "^9.5.0",
     "pino-pretty": "^11.3.0",
     "cors": "^2.8.5"
-  },
-  "devDependencies": {
-    "@types/express": "^5.0.0",
-    "@types/node": "^22.10.0",
-    "@types/cors": "^2.8.17",
-    "typescript": "^5.7.0",
-    "ts-node": "^10.9.2"
-  }
-}
-
-'@ -Encoding UTF8
+  }}
+}}
+"@
+Set-Content -Path "$DIR\package.json" -Value $pkgJson -Encoding UTF8
 
 [IO.File]::WriteAllBytes("$DIR\dist\\config\\env.js", [Convert]::FromBase64String("InVzZSBzdHJpY3QiOwp2YXIgX19pbXBvcnREZWZhdWx0ID0gKHRoaXMgJiYgdGhpcy5fX2ltcG9ydERlZmF1bHQpIHx8IGZ1bmN0aW9uIChtb2QpIHsKICAgIHJldHVybiAobW9kICYmIG1vZC5fX2VzTW9kdWxlKSA/IG1vZCA6IHsgImRlZmF1bHQiOiBtb2QgfTsKfTsKT2JqZWN0LmRlZmluZVByb3BlcnR5KGV4cG9ydHMsICJfX2VzTW9kdWxlIiwgeyB2YWx1ZTogdHJ1ZSB9KTsKZXhwb3J0cy5jb25maWcgPSB2b2lkIDA7CmNvbnN0IGRvdGVudl8xID0gX19pbXBvcnREZWZhdWx0KHJlcXVpcmUoImRvdGVudiIpKTsKZG90ZW52XzEuZGVmYXVsdC5jb25maWcoKTsKZXhwb3J0cy5jb25maWcgPSB7CiAgICBwb3J0OiBwYXJzZUludChwcm9jZXNzLmVudi5QT1JUIHx8ICczMDAyJywgMTApLAogICAgYXBpS2V5OiBwcm9jZXNzLmVudi5BUElfS0VZIHx8ICcnLAogICAgZmlyZWJpcmQ6IHsKICAgICAgICBob3N0OiBwcm9jZXNzLmVudi5GSVJFQklSRF9IT1NUIHx8ICdsb2NhbGhvc3QnLAogICAgICAgIHBvcnQ6IHBhcnNlSW50KHByb2Nlc3MuZW52LkZJUkVCSVJEX1BPUlQgfHwgJzMwNTAnLCAxMCksCiAgICAgICAgZGF0YWJhc2U6IHByb2Nlc3MuZW52LkZJUkVCSVJEX0RBVEFCQVNFIHx8ICcnLAogICAgICAgIHVzZXI6IHByb2Nlc3MuZW52LkZJUkVCSVJEX1VTRVIgfHwgJ1NZU0RCQScsCiAgICAgICAgcGFzc3dvcmQ6IHByb2Nlc3MuZW52LkZJUkVCSVJEX1BBU1NXT1JEIHx8ICdtYXN0ZXJrZXknLAogICAgICAgIGNoYXJzZXQ6IHByb2Nlc3MuZW52LkZJUkVCSVJEX0NIQVJTRVQgfHwgJ1VURjgnLAogICAgICAgIGxvd2VyY2FzZV9rZXlzOiB0cnVlLAogICAgICAgIHBhZ2VTaXplOiA0MDk2LAogICAgICAgIHBvb2xTaXplOiBwYXJzZUludChwcm9jZXNzLmVudi5GSVJFQklSRF9QT09MX1NJWkUgfHwgJzUnLCAxMCksCiAgICAgICAgY29ubmVjdFRpbWVvdXQ6IHBhcnNlSW50KHByb2Nlc3MuZW52LkZJUkVCSVJEX0NPTk5FQ1RfVElNRU9VVCB8fCAnMTAwMDAnLCAxMCksCiAgICB9LAogICAgbG9nTGV2ZWw6IHByb2Nlc3MuZW52LkxPR19MRVZFTCB8fCAnaW5mbycsCn07Ci8vIyBzb3VyY2VNYXBwaW5nVVJMPWVudi5qcy5tYXA="))
 [IO.File]::WriteAllBytes("$DIR\dist\\index.js", [Convert]::FromBase64String("InVzZSBzdHJpY3QiOwp2YXIgX19pbXBvcnREZWZhdWx0ID0gKHRoaXMgJiYgdGhpcy5fX2ltcG9ydERlZmF1bHQpIHx8IGZ1bmN0aW9uIChtb2QpIHsKICAgIHJldHVybiAobW9kICYmIG1vZC5fX2VzTW9kdWxlKSA/IG1vZCA6IHsgImRlZmF1bHQiOiBtb2QgfTsKfTsKT2JqZWN0LmRlZmluZVByb3BlcnR5KGV4cG9ydHMsICJfX2VzTW9kdWxlIiwgeyB2YWx1ZTogdHJ1ZSB9KTsKY29uc3QgZXhwcmVzc18xID0gX19pbXBvcnREZWZhdWx0KHJlcXVpcmUoImV4cHJlc3MiKSk7CmNvbnN0IGNvcnNfMSA9IF9faW1wb3J0RGVmYXVsdChyZXF1aXJlKCJjb3JzIikpOwpjb25zdCBlbnZfMSA9IHJlcXVpcmUoIi4vY29uZmlnL2VudiIpOwpjb25zdCBsb2dnZXJfMSA9IHJlcXVpcmUoIi4vbGliL2xvZ2dlciIpOwpjb25zdCBhdXRoXzEgPSByZXF1aXJlKCIuL21pZGRsZXdhcmUvYXV0aCIpOwpjb25zdCBmaXJlYmlyZF8xID0gcmVxdWlyZSgiLi9zZXJ2aWNlcy9maXJlYmlyZCIpOwpjb25zdCBoZWFsdGhfMSA9IF9faW1wb3J0RGVmYXVsdChyZXF1aXJlKCIuL3JvdXRlcy9oZWFsdGgiKSk7CmNvbnN0IHNjaGVtYV8xID0gX19pbXBvcnREZWZhdWx0KHJlcXVpcmUoIi4vcm91dGVzL3NjaGVtYSIpKTsKY29uc3QgcHJvZHVjdHNfMSA9IF9faW1wb3J0RGVmYXVsdChyZXF1aXJlKCIuL3JvdXRlcy9wcm9kdWN0cyIpKTsKY29uc3Qgb3JkZXJzXzEgPSBfX2ltcG9ydERlZmF1bHQocmVxdWlyZSgiLi9yb3V0ZXMvb3JkZXJzIikpOwpjb25zdCB0YWJsZXNfMSA9IF9faW1wb3J0RGVmYXVsdChyZXF1aXJlKCIuL3JvdXRlcy90YWJsZXMiKSk7CmNvbnN0IGFwcCA9ICgwLCBleHByZXNzXzEuZGVmYXVsdCkoKTsKYXBwLnVzZSgoMCwgY29yc18xLmRlZmF1bHQpKCkpOwphcHAudXNlKGV4cHJlc3NfMS5kZWZhdWx0Lmpzb24oeyBsaW1pdDogJzEwbWInIH0pKTsKYXBwLnVzZSgnL2FwaS9oZWFsdGgnLCBoZWFsdGhfMS5kZWZhdWx0KTsKYXBwLnVzZSgnL2FwaS9zY2hlbWEnLCBhdXRoXzEuYXBpS2V5QXV0aCwgc2NoZW1hXzEuZGVmYXVsdCk7CmFwcC51c2UoJy9hcGkvcHJvZHVjdHMnLCBhdXRoXzEuYXBpS2V5QXV0aCwgcHJvZHVjdHNfMS5kZWZhdWx0KTsKYXBwLnVzZSgnL2FwaS9vcmRlcnMnLCBhdXRoXzEuYXBpS2V5QXV0aCwgb3JkZXJzXzEuZGVmYXVsdCk7CmFwcC51c2UoJy9hcGkvdGFibGVzJywgYXV0aF8xLmFwaUtleUF1dGgsIHRhYmxlc18xLmRlZmF1bHQpOwphcHAuZ2V0KCcvJywgKF9yZXEsIHJlcykgPT4gewogICAgcmVzLmpzb24oewogICAgICAgIG5hbWU6ICdGQyBBZ2VudCAtIEZvcm11bGEgQ2VydGEnLAogICAgICAgIHZlcnNpb246ICcxLjEuMCcsCiAgICAgICAgZGVzY3JpcHRpb246ICdBZ2VudGUgZGUgYWNlc3NvIGRpcmV0byBhbyBiYW5jbyBGaXJlYmlyZCBkbyBGb3JtdWxhIENlcnRhJywKICAgICAgICBlbmRwb2ludHM6IFsKICAgICAgICAgICAgJ0dFVCAgL2FwaS9oZWFsdGggICAgICAgICAgICAgICAgIC0gU3RhdHVzIGRvIGFnZW50IGUgY29uZXhhbyBGaXJlYmlyZCcsCiAgICAgICAgICAgICdHRVQgIC9hcGkvc2NoZW1hICAgICAgICAgICAgICAgICAtIFNjaGVtYSBjb21wbGV0byBkbyBiYW5jbyBGaXJlYmlyZCcsCiAgICAgICAgICAgICdHRVQgIC9hcGkvcHJvZHVjdHMvc2VhcmNoLzp0ZXJtICAtIEJ1c2NhIGluc3Vtb3MvYXRpdm9zIHBvciBub21lJywKICAgICAgICAgICAgJ0dFVCAgL2FwaS9wcm9kdWN0cy9saXN0LWFsbCAgICAgIC0gTGlzdGEgVE9ET1Mgb3MgcHJvZHV0b3MvaW5zdW1vcycsCiAgICAgICAgICAgICdQT1NUIC9hcGkvcHJvZHVjdHMvYmF0Y2gtcHJpY2luZyAtIFByZWNpZmljYWNhbyBlbSBsb3RlIChjb21wb3N0b3MgbWFnaXN0cmFpcyknLAogICAgICAgICAgICAnR0VUICAvYXBpL3Byb2R1Y3RzL2NvbHVtbnMgICAgICAgLSBDb2x1bmFzIGRhIHRhYmVsYSBkZSBwcm9kdXRvcy9pbnN1bW9zJywKICAgICAgICAgICAgJ0dFVCAgL2FwaS90YWJsZXMgICAgICAgICAgICAgICAgIC0gTGlzdGEgdG9kYXMgYXMgdGFiZWxhcyBjb20gY29udGFnZW0gZGUgcmVnaXN0cm9zJywKICAgICAgICAgICAgJ0dFVCAgL2FwaS90YWJsZXMvOm5hbWUgICAgICAgICAgIC0gRGFkb3MgZSBjb2x1bmFzIGRlIHF1YWxxdWVyIHRhYmVsYScsCiAgICAgICAgICAgICdQT1NUIC9hcGkvb3JkZXJzICAgICAgICAgICAgICAgICAtIEluc2VyaXIgcGVkaWRvIG5vIEZDJywKICAgICAgICAgICAgJ0dFVCAgL2FwaS9vcmRlcnMgICAgICAgICAgICAgICAgIC0gTGlzdGFyIHBlZGlkb3MgcmVjZW50ZXMnLAogICAgICAgICAgICAnR0VUICAvYXBpL29yZGVycy86aWQgICAgICAgICAgICAgLSBEZXRhbGhlcyBkZSB1bSBwZWRpZG8nLAogICAgICAgIF0sCiAgICB9KTsKfSk7CmFwcC51c2UoKF9yZXEsIHJlcykgPT4gewogICAgcmVzLnN0YXR1cyg0MDQpLmpzb24oeyBlcnJvcjogJ1JvdGEgbmFvIGVuY29udHJhZGEnIH0pOwp9KTsKYXBwLnVzZSgoZXJyLCBfcmVxLCByZXMsIF9uZXh0KSA9PiB7CiAgICBsb2dnZXJfMS5sb2dnZXIuZXJyb3IoeyBlcnIgfSwgJ1VuaGFuZGxlZCBlcnJvcicpOwogICAgcmVzLnN0YXR1cyg1MDApLmpzb24oeyBlcnJvcjogJ0Vycm8gaW50ZXJubyBkbyBzZXJ2aWRvcicgfSk7Cn0pOwppZiAoIWVudl8xLmNvbmZpZy5hcGlLZXkpIHsKICAgIGxvZ2dlcl8xLmxvZ2dlci53YXJuKCdBUElfS0VZIG5hbyBjb25maWd1cmFkYSEgVG9kYXMgYXMgcm90YXMgZXN0YW8gcHVibGljYXMuIENvbmZpZ3VyZSBBUElfS0VZIG5vIC5lbnYgcGFyYSBwcm9kdWNhby4nKTsKfQppZiAoIWVudl8xLmNvbmZpZy5maXJlYmlyZC5kYXRhYmFzZSkgewogICAgbG9nZ2VyXzEubG9nZ2VyLmVycm9yKCdGSVJFQklSRF9EQVRBQkFTRSBuYW8gY29uZmlndXJhZGEhIE8gYWdlbnQgbmFvIGZ1bmNpb25hcmEgc2VtIG8gY2FtaW5obyBkbyBiYW5jbyAuRkRCJyk7Cn0KY29uc3Qgc2VydmVyID0gYXBwLmxpc3RlbihlbnZfMS5jb25maWcucG9ydCwgJzAuMC4wLjAnLCAoKSA9PiB7CiAgICBsb2dnZXJfMS5sb2dnZXIuaW5mbyh7CiAgICAgICAgcG9ydDogZW52XzEuY29uZmlnLnBvcnQsCiAgICAgICAgZmlyZWJpcmRIb3N0OiBlbnZfMS5jb25maWcuZmlyZWJpcmQuaG9zdCwKICAgICAgICBmaXJlYmlyZERhdGFiYXNlOiBlbnZfMS5jb25maWcuZmlyZWJpcmQuZGF0YWJhc2UsCiAgICAgICAgYXBpS2V5Q29uZmlndXJlZDogISFlbnZfMS5jb25maWcuYXBpS2V5LAogICAgfSwgYEZDIEFnZW50IHYxLjEuMCByb2RhbmRvIG5hIHBvcnRhICR7ZW52XzEuY29uZmlnLnBvcnR9YCk7Cn0pOwpmdW5jdGlvbiBncmFjZWZ1bFNodXRkb3duKHNpZ25hbCkgewogICAgbG9nZ2VyXzEubG9nZ2VyLmluZm8oeyBzaWduYWwgfSwgJ1NodXR0aW5nIGRvd24gRkMgQWdlbnQuLi4nKTsKICAgIHNlcnZlci5jbG9zZSgoKSA9PiB7CiAgICAgICAgKDAsIGZpcmViaXJkXzEuZGVzdHJveVBvb2wpKCk7CiAgICAgICAgbG9nZ2VyXzEubG9nZ2VyLmluZm8oJ0ZDIEFnZW50IGVuY2VycmFkbycpOwogICAgICAgIHByb2Nlc3MuZXhpdCgwKTsKICAgIH0pOwogICAgc2V0VGltZW91dCgoKSA9PiB7CiAgICAgICAgbG9nZ2VyXzEubG9nZ2VyLndhcm4oJ0ZvcmNhbmRvIGVuY2VycmFtZW50by4uLicpOwogICAgICAgIHByb2Nlc3MuZXhpdCgxKTsKICAgIH0sIDUwMDApOwp9CnByb2Nlc3Mub24oJ1NJR1RFUk0nLCAoKSA9PiBncmFjZWZ1bFNodXRkb3duKCdTSUdURVJNJykpOwpwcm9jZXNzLm9uKCdTSUdJTlQnLCAoKSA9PiBncmFjZWZ1bFNodXRkb3duKCdTSUdJTlQnKSk7Cg=="))
@@ -64,137 +54,127 @@ Set-Content -Path "$DIR\package.json" -Value @'
 [IO.File]::WriteAllBytes("$DIR\dist\\routes\\tables.js", [Convert]::FromBase64String("InVzZSBzdHJpY3QiOwpPYmplY3QuZGVmaW5lUHJvcGVydHkoZXhwb3J0cywgIl9fZXNNb2R1bGUiLCB7IHZhbHVlOiB0cnVlIH0pOwpjb25zdCBleHByZXNzXzEgPSByZXF1aXJlKCJleHByZXNzIik7CmNvbnN0IGZpcmViaXJkXzEgPSByZXF1aXJlKCIuLi9zZXJ2aWNlcy9maXJlYmlyZCIpOwpjb25zdCBsb2dnZXJfMSA9IHJlcXVpcmUoIi4uL2xpYi9sb2dnZXIiKTsKY29uc3Qgcm91dGVyID0gKDAsIGV4cHJlc3NfMS5Sb3V0ZXIpKCk7CnJvdXRlci5nZXQoJy8nLCBhc3luYyAoX3JlcSwgcmVzKSA9PiB7CiAgICB0cnkgewogICAgICAgIGNvbnN0IHRhYmxlcyA9IGF3YWl0ICgwLCBmaXJlYmlyZF8xLnF1ZXJ5KShgCiAgICAgIFNFTEVDVCBUUklNKFJEQiRSRUxBVElPTl9OQU1FKSBBUyB0YWJsZV9uYW1lCiAgICAgIEZST00gUkRCJFJFTEFUSU9OUwogICAgICBXSEVSRSBSREIkU1lTVEVNX0ZMQUcgPSAwCiAgICAgICAgQU5EIFJEQiRWSUVXX0JMUiBJUyBOVUxMCiAgICAgIE9SREVSIEJZIFJEQiRSRUxBVElPTl9OQU1FCiAgICBgKTsKICAgICAgICBjb25zdCB0YWJsZU5hbWVzID0gdGFibGVzLm1hcCh0ID0+ICh0LnRhYmxlX25hbWUgfHwgJycpLnRyaW0oKSkuZmlsdGVyKEJvb2xlYW4pOwogICAgICAgIGNvbnN0IHN1bW1hcnkgPSBbXTsKICAgICAgICBmb3IgKGNvbnN0IHRhYmxlTmFtZSBvZiB0YWJsZU5hbWVzKSB7CiAgICAgICAgICAgIHRyeSB7CiAgICAgICAgICAgICAgICBjb25zdCBjb3VudFJlc3VsdCA9IGF3YWl0ICgwLCBmaXJlYmlyZF8xLnF1ZXJ5KShgU0VMRUNUIENPVU5UKCopIEFTIGNudCBGUk9NICIke3RhYmxlTmFtZX0iYCk7CiAgICAgICAgICAgICAgICBjb25zdCBjbnQgPSBjb3VudFJlc3VsdFswXT8uY250IHx8IDA7CiAgICAgICAgICAgICAgICBzdW1tYXJ5LnB1c2goeyB0YWJsZTogdGFibGVOYW1lLCByb3dzOiBjbnQgfSk7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgY2F0Y2ggewogICAgICAgICAgICAgICAgc3VtbWFyeS5wdXNoKHsgdGFibGU6IHRhYmxlTmFtZSwgcm93czogLTEsIGVycm9yOiAnRXJybyBhbyBjb250YXInIH0pOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIHJlcy5qc29uKHsgdGFibGVzOiBzdW1tYXJ5LCB0b3RhbDogc3VtbWFyeS5sZW5ndGggfSk7CiAgICB9CiAgICBjYXRjaCAoZXJyKSB7CiAgICAgICAgbG9nZ2VyXzEubG9nZ2VyLmVycm9yKHsgZXJyIH0sICdUYWJsZXMgbGlzdCBmYWlsZWQnKTsKICAgICAgICByZXMuc3RhdHVzKDUwMCkuanNvbih7IGVycm9yOiAnRXJybyBhbyBsaXN0YXIgdGFiZWxhcycsIGRldGFpbHM6IGVyci5tZXNzYWdlIH0pOwogICAgfQp9KTsKcm91dGVyLmdldCgnLzpuYW1lJywgYXN5bmMgKHJlcSwgcmVzKSA9PiB7CiAgICB0cnkgewogICAgICAgIGNvbnN0IHRhYmxlTmFtZSA9IHJlcS5wYXJhbXMubmFtZS5yZXBsYWNlKC9bXkEtWjAtOV9dL2dpLCAnJykudG9VcHBlckNhc2UoKTsKICAgICAgICBjb25zdCBsaW1pdCA9IHBhcnNlSW50KHJlcS5xdWVyeS5saW1pdCkgfHwgMTAwOwogICAgICAgIGNvbnN0IG9mZnNldCA9IHBhcnNlSW50KHJlcS5xdWVyeS5vZmZzZXQpIHx8IDA7CiAgICAgICAgY29uc3QgY29scyA9IGF3YWl0ICgwLCBmaXJlYmlyZF8xLnF1ZXJ5KShgCiAgICAgIFNFTEVDVAogICAgICAgIFRSSU0ocmYuUkRCJEZJRUxEX05BTUUpIEFTIGNvbHVtbl9uYW1lLAogICAgICAgIENBU0UgZi5SREIkRklFTERfVFlQRQogICAgICAgICAgV0hFTiA3IFRIRU4gJ1NNQUxMSU5UJyBXSEVOIDggVEhFTiAnSU5URUdFUicgV0hFTiAxMCBUSEVOICdGTE9BVCcKICAgICAgICAgIFdIRU4gMTIgVEhFTiAnREFURScgV0hFTiAxMyBUSEVOICdUSU1FJyBXSEVOIDE0IFRIRU4gJ0NIQVInCiAgICAgICAgICBXSEVOIDE2IFRIRU4gJ0JJR0lOVCcgV0hFTiAyNyBUSEVOICdET1VCTEUgUFJFQ0lTSU9OJwogICAgICAgICAgV0hFTiAzNSBUSEVOICdUSU1FU1RBTVAnIFdIRU4gMzcgVEhFTiAnVkFSQ0hBUicgV0hFTiAyNjEgVEhFTiAnQkxPQicKICAgICAgICAgIEVMU0UgJ09USEVSJwogICAgICAgIEVORCBBUyBmaWVsZF90eXBlLAogICAgICAgIGYuUkRCJEZJRUxEX0xFTkdUSCBBUyBmaWVsZF9sZW5ndGgsCiAgICAgICAgcmYuUkRCJE5VTExfRkxBRyBBUyBub3RfbnVsbAogICAgICBGUk9NIFJEQiRSRUxBVElPTl9GSUVMRFMgcmYKICAgICAgSk9JTiBSREIkRklFTERTIGYgT04gcmYuUkRCJEZJRUxEX1NPVVJDRSA9IGYuUkRCJEZJRUxEX05BTUUKICAgICAgV0hFUkUgcmYuUkRCJFJFTEFUSU9OX05BTUUgPSA/CiAgICAgIE9SREVSIEJZIHJmLlJEQiRGSUVMRF9QT1NJVElPTgogICAgYCwgW3RhYmxlTmFtZV0pOwogICAgICAgIGlmIChjb2xzLmxlbmd0aCA9PT0gMCkgewogICAgICAgICAgICByZXMuc3RhdHVzKDQwNCkuanNvbih7IGVycm9yOiBgVGFiZWxhICIke3RhYmxlTmFtZX0iIG5hbyBlbmNvbnRyYWRhYCB9KTsKICAgICAgICAgICAgcmV0dXJuOwogICAgICAgIH0KICAgICAgICBjb25zdCBjb2x1bW5zID0gY29scy5tYXAoYyA9PiAoewogICAgICAgICAgICBuYW1lOiAoYy5jb2x1bW5fbmFtZSB8fCAnJykudHJpbSgpLAogICAgICAgICAgICB0eXBlOiAoYy5maWVsZF90eXBlIHx8ICcnKS50cmltKCksCiAgICAgICAgICAgIGxlbmd0aDogYy5maWVsZF9sZW5ndGgsCiAgICAgICAgICAgIG5vdE51bGw6IGMubm90X251bGwgPT09IDEsCiAgICAgICAgfSkpOwogICAgICAgIGNvbnN0IGNvdW50UmVzdWx0ID0gYXdhaXQgKDAsIGZpcmViaXJkXzEucXVlcnkpKGBTRUxFQ1QgQ09VTlQoKikgQVMgY250IEZST00gIiR7dGFibGVOYW1lfSJgKTsKICAgICAgICBjb25zdCB0b3RhbCA9IGNvdW50UmVzdWx0WzBdPy5jbnQgfHwgMDsKICAgICAgICBjb25zdCByb3dzID0gYXdhaXQgKDAsIGZpcmViaXJkXzEucXVlcnkpKGBTRUxFQ1QgRklSU1QgJHtNYXRoLm1pbihsaW1pdCwgNTAwKX0gU0tJUCAke29mZnNldH0gKiBGUk9NICIke3RhYmxlTmFtZX0iYCk7CiAgICAgICAgY29uc3QgY2xlYW5Sb3dzID0gcm93cy5tYXAocm93ID0+IHsKICAgICAgICAgICAgY29uc3QgY2xlYW4gPSB7fTsKICAgICAgICAgICAgZm9yIChjb25zdCBba2V5LCB2YWxdIG9mIE9iamVjdC5lbnRyaWVzKHJvdykpIHsKICAgICAgICAgICAgICAgIGNvbnN0IGsgPSBrZXkudHJpbSgpOwogICAgICAgICAgICAgICAgaWYgKHZhbCBpbnN0YW5jZW9mIEJ1ZmZlcikgewogICAgICAgICAgICAgICAgICAgIGNsZWFuW2tdID0gdmFsLnRvU3RyaW5nKCd1dGY4JywgMCwgTWF0aC5taW4odmFsLmxlbmd0aCwgMjAwKSk7CiAgICAgICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgICAgIGNsZWFuW2tdID0gdmFsOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIHJldHVybiBjbGVhbjsKICAgICAgICB9KTsKICAgICAgICByZXMuanNvbih7IHRhYmxlOiB0YWJsZU5hbWUsIGNvbHVtbnMsIHJvd3M6IGNsZWFuUm93cywgdG90YWwsIGxpbWl0LCBvZmZzZXQgfSk7CiAgICB9CiAgICBjYXRjaCAoZXJyKSB7CiAgICAgICAgbG9nZ2VyXzEubG9nZ2VyLmVycm9yKHsgZXJyLCB0YWJsZTogcmVxLnBhcmFtcy5uYW1lIH0sICdUYWJsZSBkYXRhIGZldGNoIGZhaWxlZCcpOwogICAgICAgIHJlcy5zdGF0dXMoNTAwKS5qc29uKHsgZXJyb3I6ICdFcnJvIGFvIGJ1c2NhciBkYWRvcyBkYSB0YWJlbGEnLCBkZXRhaWxzOiBlcnIubWVzc2FnZSB9KTsKICAgIH0KfSk7CmV4cG9ydHMuZGVmYXVsdCA9IHJvdXRlcjsK"))
 [IO.File]::WriteAllBytes("$DIR\dist\\services\\firebird.js", [Convert]::FromBase64String("InVzZSBzdHJpY3QiOwp2YXIgX19pbXBvcnREZWZhdWx0ID0gKHRoaXMgJiYgdGhpcy5fX2ltcG9ydERlZmF1bHQpIHx8IGZ1bmN0aW9uIChtb2QpIHsKICAgIHJldHVybiAobW9kICYmIG1vZC5fX2VzTW9kdWxlKSA/IG1vZCA6IHsgImRlZmF1bHQiOiBtb2QgfTsKfTsKT2JqZWN0LmRlZmluZVByb3BlcnR5KGV4cG9ydHMsICJfX2VzTW9kdWxlIiwgeyB2YWx1ZTogdHJ1ZSB9KTsKZXhwb3J0cy5nZXRQb29sID0gZ2V0UG9vbDsKZXhwb3J0cy5xdWVyeSA9IHF1ZXJ5OwpleHBvcnRzLmV4ZWN1dGUgPSBleGVjdXRlOwpleHBvcnRzLnRyYW5zYWN0aW9uID0gdHJhbnNhY3Rpb247CmV4cG9ydHMudGVzdENvbm5lY3Rpb24gPSB0ZXN0Q29ubmVjdGlvbjsKZXhwb3J0cy5kZXN0cm95UG9vbCA9IGRlc3Ryb3lQb29sOwpjb25zdCBub2RlX2ZpcmViaXJkXzEgPSBfX2ltcG9ydERlZmF1bHQocmVxdWlyZSgibm9kZS1maXJlYmlyZCIpKTsKY29uc3QgZW52XzEgPSByZXF1aXJlKCIuLi9jb25maWcvZW52Iik7CmNvbnN0IGxvZ2dlcl8xID0gcmVxdWlyZSgiLi4vbGliL2xvZ2dlciIpOwpjb25zdCBmYk9wdGlvbnMgPSB7CiAgICBob3N0OiBlbnZfMS5jb25maWcuZmlyZWJpcmQuaG9zdCwKICAgIHBvcnQ6IGVudl8xLmNvbmZpZy5maXJlYmlyZC5wb3J0LAogICAgZGF0YWJhc2U6IGVudl8xLmNvbmZpZy5maXJlYmlyZC5kYXRhYmFzZSwKICAgIHVzZXI6IGVudl8xLmNvbmZpZy5maXJlYmlyZC51c2VyLAogICAgcGFzc3dvcmQ6IGVudl8xLmNvbmZpZy5maXJlYmlyZC5wYXNzd29yZCwKICAgIGxvd2VyY2FzZV9rZXlzOiB0cnVlLAogICAgcGFnZVNpemU6IGVudl8xLmNvbmZpZy5maXJlYmlyZC5wYWdlU2l6ZSwKICAgIGNoYXJzZXQ6IGVudl8xLmNvbmZpZy5maXJlYmlyZC5jaGFyc2V0LAp9OwpsZXQgcG9vbCA9IG51bGw7CmxldCBwb29sRGVzdHJveWVkID0gZmFsc2U7CmZ1bmN0aW9uIGNyZWF0ZVBvb2woKSB7CiAgICBwb29sRGVzdHJveWVkID0gZmFsc2U7CiAgICByZXR1cm4gbm9kZV9maXJlYmlyZF8xLmRlZmF1bHQucG9vbChlbnZfMS5jb25maWcuZmlyZWJpcmQucG9vbFNpemUsIGZiT3B0aW9ucyk7Cn0KZnVuY3Rpb24gZ2V0UG9vbCgpIHsKICAgIGlmICghcG9vbCB8fCBwb29sRGVzdHJveWVkKSB7CiAgICAgICAgcG9vbCA9IGNyZWF0ZVBvb2woKTsKICAgICAgICBsb2dnZXJfMS5sb2dnZXIuaW5mbyh7IGhvc3Q6IGVudl8xLmNvbmZpZy5maXJlYmlyZC5ob3N0LCBkYXRhYmFzZTogZW52XzEuY29uZmlnLmZpcmViaXJkLmRhdGFiYXNlLCBwb29sU2l6ZTogZW52XzEuY29uZmlnLmZpcmViaXJkLnBvb2xTaXplIH0sICdGaXJlYmlyZCBjb25uZWN0aW9uIHBvb2wgY3JlYXRlZCcpOwogICAgfQogICAgcmV0dXJuIHBvb2w7Cn0KZnVuY3Rpb24gZ2V0Q29ubmVjdGlvbldpdGhUaW1lb3V0KHApIHsKICAgIHJldHVybiBuZXcgUHJvbWlzZSgocmVzb2x2ZSwgcmVqZWN0KSA9PiB7CiAgICAgICAgbGV0IHRpbWVkT3V0ID0gZmFsc2U7CiAgICAgICAgbGV0IHNldHRsZWQgPSBmYWxzZTsKICAgICAgICBjb25zdCB0aW1lciA9IHNldFRpbWVvdXQoKCkgPT4gewogICAgICAgICAgICB0aW1lZE91dCA9IHRydWU7CiAgICAgICAgICAgIGlmICghc2V0dGxlZCkgewogICAgICAgICAgICAgICAgc2V0dGxlZCA9IHRydWU7CiAgICAgICAgICAgICAgICByZWplY3QobmV3IEVycm9yKGBGaXJlYmlyZCBjb25uZWN0aW9uIHRpbWVvdXQgYWZ0ZXIgJHtlbnZfMS5jb25maWcuZmlyZWJpcmQuY29ubmVjdFRpbWVvdXR9bXNgKSk7CiAgICAgICAgICAgIH0KICAgICAgICB9LCBlbnZfMS5jb25maWcuZmlyZWJpcmQuY29ubmVjdFRpbWVvdXQpOwogICAgICAgIHAuZ2V0KChlcnIsIGRiKSA9PiB7CiAgICAgICAgICAgIGNsZWFyVGltZW91dCh0aW1lcik7CiAgICAgICAgICAgIGlmICh0aW1lZE91dCkgewogICAgICAgICAgICAgICAgaWYgKGRiICYmICFlcnIpIHsKICAgICAgICAgICAgICAgICAgICB0cnkgewogICAgICAgICAgICAgICAgICAgICAgICBkYi5kZXRhY2goKTsKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgY2F0Y2ggeyB9CiAgICAgICAgICAgICAgICAgICAgbG9nZ2VyXzEubG9nZ2VyLndhcm4oJ0xhdGUgRmlyZWJpcmQgY29ubmVjdGlvbiBhcnJpdmVkIGFmdGVyIHRpbWVvdXQsIGRldGFjaGVkIHRvIHByZXZlbnQgbGVhaycpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgcmV0dXJuOwogICAgICAgICAgICB9CiAgICAgICAgICAgIHNldHRsZWQgPSB0cnVlOwogICAgICAgICAgICBpZiAoZXJyKSB7CiAgICAgICAgICAgICAgICBsb2dnZXJfMS5sb2dnZXIuZXJyb3IoeyBlcnIgfSwgJ0ZhaWxlZCB0byBnZXQgRmlyZWJpcmQgY29ubmVjdGlvbiBmcm9tIHBvb2wnKTsKICAgICAgICAgICAgICAgIHJldHVybiByZWplY3QoZXJyKTsKICAgICAgICAgICAgfQogICAgICAgICAgICByZXNvbHZlKGRiKTsKICAgICAgICB9KTsKICAgIH0pOwp9CmFzeW5jIGZ1bmN0aW9uIHF1ZXJ5KHNxbCwgcGFyYW1zID0gW10pIHsKICAgIGNvbnN0IHAgPSBnZXRQb29sKCk7CiAgICBjb25zdCBkYiA9IGF3YWl0IGdldENvbm5lY3Rpb25XaXRoVGltZW91dChwKTsKICAgIHJldHVybiBuZXcgUHJvbWlzZSgocmVzb2x2ZSwgcmVqZWN0KSA9PiB7CiAgICAgICAgZGIucXVlcnkoc3FsLCBwYXJhbXMsIChxRXJyLCByZXN1bHQpID0+IHsKICAgICAgICAgICAgZGIuZGV0YWNoKCk7CiAgICAgICAgICAgIGlmIChxRXJyKSB7CiAgICAgICAgICAgICAgICBsb2dnZXJfMS5sb2dnZXIuZXJyb3IoeyBlcnI6IHFFcnIsIHNxbDogc3FsLnN1YnN0cmluZygwLCAyMDApIH0sICdGaXJlYmlyZCBxdWVyeSBlcnJvcicpOwogICAgICAgICAgICAgICAgcmV0dXJuIHJlamVjdChxRXJyKTsKICAgICAgICAgICAgfQogICAgICAgICAgICByZXNvbHZlKHJlc3VsdCB8fCBbXSk7CiAgICAgICAgfSk7CiAgICB9KTsKfQphc3luYyBmdW5jdGlvbiBleGVjdXRlKHNxbCwgcGFyYW1zID0gW10pIHsKICAgIGNvbnN0IHAgPSBnZXRQb29sKCk7CiAgICBjb25zdCBkYiA9IGF3YWl0IGdldENvbm5lY3Rpb25XaXRoVGltZW91dChwKTsKICAgIHJldHVybiBuZXcgUHJvbWlzZSgocmVzb2x2ZSwgcmVqZWN0KSA9PiB7CiAgICAgICAgZGIuZXhlY3V0ZShzcWwsIHBhcmFtcywgKGVFcnIsIHJlc3VsdCkgPT4gewogICAgICAgICAgICBkYi5kZXRhY2goKTsKICAgICAgICAgICAgaWYgKGVFcnIpIHsKICAgICAgICAgICAgICAgIGxvZ2dlcl8xLmxvZ2dlci5lcnJvcih7IGVycjogZUVyciwgc3FsOiBzcWwuc3Vic3RyaW5nKDAsIDIwMCkgfSwgJ0ZpcmViaXJkIGV4ZWN1dGUgZXJyb3InKTsKICAgICAgICAgICAgICAgIHJldHVybiByZWplY3QoZUVycik7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgcmVzb2x2ZShyZXN1bHQpOwogICAgICAgIH0pOwogICAgfSk7Cn0KYXN5bmMgZnVuY3Rpb24gdHJhbnNhY3Rpb24oY2FsbGJhY2spIHsKICAgIGNvbnN0IHAgPSBnZXRQb29sKCk7CiAgICBjb25zdCBkYiA9IGF3YWl0IGdldENvbm5lY3Rpb25XaXRoVGltZW91dChwKTsKICAgIHJldHVybiBuZXcgUHJvbWlzZSgocmVzb2x2ZSwgcmVqZWN0KSA9PiB7CiAgICAgICAgZGIudHJhbnNhY3Rpb24obm9kZV9maXJlYmlyZF8xLmRlZmF1bHQuSVNPTEFUSU9OX1JFQURfQ09NTUlUVEVELCAodEVyciwgdHgpID0+IHsKICAgICAgICAgICAgaWYgKHRFcnIpIHsKICAgICAgICAgICAgICAgIGRiLmRldGFjaCgpOwogICAgICAgICAgICAgICAgcmV0dXJuIHJlamVjdCh0RXJyKTsKICAgICAgICAgICAgfQogICAgICAgICAgICBjYWxsYmFjayh0eCkKICAgICAgICAgICAgICAgIC50aGVuKHJlc3VsdCA9PiB7CiAgICAgICAgICAgICAgICB0eC5jb21taXQoKGNFcnIpID0+IHsKICAgICAgICAgICAgICAgICAgICBkYi5kZXRhY2goKTsKICAgICAgICAgICAgICAgICAgICBpZiAoY0VycikKICAgICAgICAgICAgICAgICAgICAgICAgcmV0dXJuIHJlamVjdChjRXJyKTsKICAgICAgICAgICAgICAgICAgICByZXNvbHZlKHJlc3VsdCk7CiAgICAgICAgICAgICAgICB9KTsKICAgICAgICAgICAgfSkKICAgICAgICAgICAgICAgIC5jYXRjaChvcEVyciA9PiB7CiAgICAgICAgICAgICAgICB0eC5yb2xsYmFjaygoKSA9PiB7CiAgICAgICAgICAgICAgICAgICAgZGIuZGV0YWNoKCk7CiAgICAgICAgICAgICAgICAgICAgcmVqZWN0KG9wRXJyKTsKICAgICAgICAgICAgICAgIH0pOwogICAgICAgICAgICB9KTsKICAgICAgICB9KTsKICAgIH0pOwp9CmFzeW5jIGZ1bmN0aW9uIHRlc3RDb25uZWN0aW9uKCkgewogICAgdHJ5IHsKICAgICAgICBjb25zdCByZXN1bHQgPSBhd2FpdCBxdWVyeSgnU0VMRUNUIDEgQVMgdGVzdCBGUk9NIFJEQiREQVRBQkFTRScpOwogICAgICAgIHJldHVybiB7CiAgICAgICAgICAgIGNvbm5lY3RlZDogdHJ1ZSwKICAgICAgICAgICAgZGF0YWJhc2U6IGVudl8xLmNvbmZpZy5maXJlYmlyZC5kYXRhYmFzZSwKICAgICAgICAgICAgY2hhcnNldDogZW52XzEuY29uZmlnLmZpcmViaXJkLmNoYXJzZXQsCiAgICAgICAgfTsKICAgIH0KICAgIGNhdGNoIChlcnIpIHsKICAgICAgICByZXR1cm4gewogICAgICAgICAgICBjb25uZWN0ZWQ6IGZhbHNlLAogICAgICAgICAgICBlcnJvcjogZXJyLm1lc3NhZ2UgfHwgJ1Vua25vd24gZXJyb3InLAogICAgICAgICAgICBkYXRhYmFzZTogZW52XzEuY29uZmlnLmZpcmViaXJkLmRhdGFiYXNlLAogICAgICAgIH07CiAgICB9Cn0KZnVuY3Rpb24gZGVzdHJveVBvb2woKSB7CiAgICBpZiAocG9vbCkgewogICAgICAgIHBvb2xEZXN0cm95ZWQgPSB0cnVlOwogICAgICAgIHBvb2wuZGVzdHJveSgpOwogICAgICAgIHBvb2wgPSBudWxsOwogICAgICAgIGxvZ2dlcl8xLmxvZ2dlci5pbmZvKCdGaXJlYmlyZCBjb25uZWN0aW9uIHBvb2wgZGVzdHJveWVkJyk7CiAgICB9Cn0KLy8jIHNvdXJjZU1hcHBpbmdVUkw9ZmlyZWJpcmQuanMubWFw"))
 
-  Write-Host "  10 arquivos criados!" -ForegroundColor Green
+Write-Host "  10 arquivos criados!" -ForegroundColor Green
 
-  # Step 2: Create .env
-  Write-Host ""
-  Write-Host "[2/5] Criando .env..." -ForegroundColor Cyan
+Write-Host ""
+Write-Host "[2/5] Criando .env..." -ForegroundColor Cyan
 
-  $envContent = @"
-  PORT=3002
-  API_KEY=$API_KEY
-  FIREBIRD_HOST=localhost
-  FIREBIRD_PORT=3050
-  FIREBIRD_DATABASE=$FB_DB
-  FIREBIRD_USER=SYSDBA
-  FIREBIRD_PASSWORD=masterkey
-  FIREBIRD_CHARSET=WIN1252
-  FIREBIRD_POOL_SIZE=5
-  FIREBIRD_CONNECT_TIMEOUT=10000
-  LOG_LEVEL=info
-  NODE_ENV=production
-  "@
+$envContent = @"
+PORT=3002
+API_KEY=$API_KEY
+FIREBIRD_HOST=localhost
+FIREBIRD_PORT=3050
+FIREBIRD_DATABASE=$FB_DB
+FIREBIRD_USER=SYSDBA
+FIREBIRD_PASSWORD=masterkey
+FIREBIRD_CHARSET=WIN1252
+FIREBIRD_POOL_SIZE=5
+FIREBIRD_CONNECT_TIMEOUT=10000
+LOG_LEVEL=info
+NODE_ENV=production
+"@
 
-  if (-not (Test-Path "$DIR\.env")) {
-      Set-Content -Path "$DIR\.env" -Value $envContent -Encoding ASCII
-      Write-Host "  .env criado!" -ForegroundColor Green
-  } else {
-      Write-Host "  .env ja existe, mantendo" -ForegroundColor Yellow
-  }
+if (-not (Test-Path "$DIR\.env")) {{
+    Set-Content -Path "$DIR\.env" -Value $envContent -Encoding ASCII
+    Write-Host "  .env criado!" -ForegroundColor Green
+}} else {{
+    Write-Host "  .env ja existe, mantendo" -ForegroundColor Yellow
+}}
 
-  # Step 3: Download Node.js if needed
-  Write-Host ""
-  Write-Host "[3/5] Verificando Node.js..." -ForegroundColor Cyan
+Write-Host ""
+Write-Host "[3/5] Verificando Node.js..." -ForegroundColor Cyan
 
-  $nodePath = "node"
-  $nodeOk = $false
+$nodePath = "node"
+$nodeOk = $false
 
-  try {
-      $v = & node -v 2>$null
-      if ($v -match "^v(1[89]|2[0-9])") {
-          Write-Host "  Node.js global: $v" -ForegroundColor Green
-          $nodeOk = $true
-      }
-  } catch {}
+try {{
+    $v = & node -v 2>$null
+    if ($v -match "^v(1[89]|2[0-9])") {{
+        Write-Host "  Node.js global: $v" -ForegroundColor Green
+        $nodeOk = $true
+    }}
+}} catch {{}}
 
-  if (-not $nodeOk -and (Test-Path "$DIR\node\node.exe")) {
-      $v = & "$DIR\node\node.exe" -v 2>$null
-      if ($v -match "^v") {
-          Write-Host "  Node.js local: $v" -ForegroundColor Green
-          $nodePath = "$DIR\node\node.exe"
-          $env:PATH = "$DIR\node;$env:PATH"
-          $nodeOk = $true
-      }
-  }
+if (-not $nodeOk -and (Test-Path "$DIR\node\node.exe")) {{
+    $v = & "$DIR\node\node.exe" -v 2>$null
+    if ($v -match "^v") {{
+        Write-Host "  Node.js local: $v" -ForegroundColor Green
+        $nodePath = "$DIR\node\node.exe"
+        $env:PATH = "$DIR\node;$env:PATH"
+        $nodeOk = $true
+    }}
+}}
 
-  if (-not $nodeOk) {
-      Write-Host "  Baixando Node.js 20 LTS..." -ForegroundColor Yellow
-      $nodeZip = "$DIR\node-dl.zip"
-      Invoke-WebRequest -Uri "https://nodejs.org/dist/v20.18.0/node-v20.18.0-win-x64.zip" -OutFile $nodeZip -UseBasicParsing
-      Write-Host "  Extraindo..." -ForegroundColor Yellow
-      Expand-Archive -Path $nodeZip -DestinationPath $DIR -Force
-      if (Test-Path "$DIR\node-v20.18.0-win-x64") {
-          if (Test-Path "$DIR\node") { Remove-Item "$DIR\node" -Recurse -Force }
-          Rename-Item "$DIR\node-v20.18.0-win-x64" "$DIR\node"
-      }
-      Remove-Item $nodeZip -Force -ErrorAction SilentlyContinue
-      $nodePath = "$DIR\node\node.exe"
-      $env:PATH = "$DIR\node;$env:PATH"
-      $v = & $nodePath -v
-      Write-Host "  Node.js instalado: $v" -ForegroundColor Green
-  }
+if (-not $nodeOk) {{
+    Write-Host "  Baixando Node.js 20 LTS..." -ForegroundColor Yellow
+    $nodeZip = "$DIR\node-dl.zip"
+    Invoke-WebRequest -Uri "https://nodejs.org/dist/v20.18.0/node-v20.18.0-win-x64.zip" -OutFile $nodeZip -UseBasicParsing
+    Write-Host "  Extraindo..." -ForegroundColor Yellow
+    Expand-Archive -Path $nodeZip -DestinationPath $DIR -Force
+    if (Test-Path "$DIR\node-v20.18.0-win-x64") {{
+        if (Test-Path "$DIR\node") {{ Remove-Item "$DIR\node" -Recurse -Force }}
+        Rename-Item "$DIR\node-v20.18.0-win-x64" "$DIR\node"
+    }}
+    Remove-Item $nodeZip -Force -ErrorAction SilentlyContinue
+    $nodePath = "$DIR\node\node.exe"
+    $env:PATH = "$DIR\node;$env:PATH"
+    $v = & $nodePath -v
+    Write-Host "  Node.js instalado: $v" -ForegroundColor Green
+}}
 
-  # Step 4: npm install
-  Write-Host ""
-  Write-Host "[4/5] Instalando dependencias (npm install)..." -ForegroundColor Cyan
-  Set-Location $DIR
+Write-Host ""
+Write-Host "[4/5] Instalando dependencias (npm install)..." -ForegroundColor Cyan
+Set-Location $DIR
 
-  $npmCmd = "npm"
-  if (Test-Path "$DIR\node\npm.cmd") { $npmCmd = "$DIR\node\npm.cmd" }
+$npmCmd = "npm"
+if (Test-Path "$DIR\node\npm.cmd") {{ $npmCmd = "$DIR\node\npm.cmd" }}
 
-  & $npmCmd install --omit=dev 2>&1 | Select-Object -Last 3 | ForEach-Object { Write-Host "  $_" }
-  Write-Host "  Pronto!" -ForegroundColor Green
+& $npmCmd install --omit=dev 2>&1 | Select-Object -Last 3 | ForEach-Object {{ Write-Host "  $_" }}
+Write-Host "  Pronto!" -ForegroundColor Green
 
-  # Step 5: Test and start
-  Write-Host ""
-  Write-Host "[5/5] Testando conexao com Firebird..." -ForegroundColor Cyan
+Write-Host ""
+Write-Host "[5/5] Testando conexao com Firebird..." -ForegroundColor Cyan
 
-  $testJs = @"
-  require('dotenv').config();
-  const Firebird = require('node-firebird');
-  const opts = {
-    host: process.env.FIREBIRD_HOST || 'localhost',
-    port: parseInt(process.env.FIREBIRD_PORT || '3050'),
-    database: process.env.FIREBIRD_DATABASE,
-    user: process.env.FIREBIRD_USER || 'SYSDBA',
-    password: process.env.FIREBIRD_PASSWORD || 'masterkey',
-    charset: process.env.FIREBIRD_CHARSET || 'WIN1252',
-    lowercase_keys: true, pageSize: 4096
-  };
-  Firebird.attach(opts, (err, db) => {
-    if (err) { console.log('ERRO:' + err.message); process.exit(1); }
-    db.query('SELECT FIRST 1 1 AS OK FROM RDB\$DATABASE', [], (e, r) => {
-      if (e) { console.log('ERRO:' + e.message); db.detach(); process.exit(1); }
-      console.log('OK');
-      db.detach(() => process.exit(0));
-    });
-  });
-  "@
+$testJs = @"
+require('dotenv').config();
+var Firebird = require('node-firebird');
+var opts = {{
+  host: process.env.FIREBIRD_HOST || 'localhost',
+  port: parseInt(process.env.FIREBIRD_PORT || '3050'),
+  database: process.env.FIREBIRD_DATABASE,
+  user: process.env.FIREBIRD_USER || 'SYSDBA',
+  password: process.env.FIREBIRD_PASSWORD || 'masterkey',
+  charset: process.env.FIREBIRD_CHARSET || 'WIN1252',
+  lowercase_keys: true, pageSize: 4096
+}};
+Firebird.attach(opts, function(err, db) {{
+  if (err) {{ console.log('ERRO:' + err.message); process.exit(1); }}
+  db.query('SELECT FIRST 1 1 AS OK FROM RDB$DATABASE', [], function(e, r) {{
+    if (e) {{ console.log('ERRO:' + e.message); db.detach(); process.exit(1); }}
+    console.log('OK');
+    db.detach(function() {{ process.exit(0); }});
+  }});
+}});
+"@
 
-  $testResult = & $nodePath -e $testJs 2>&1
-  if ("$testResult" -match "OK") {
-      Write-Host "  FIREBIRD CONECTADO!" -ForegroundColor Green
-  } else {
-      Write-Host "  Aviso: $testResult" -ForegroundColor Red
-      Write-Host "  Verifique .env (senha/caminho do banco)" -ForegroundColor Yellow
-  }
+$testResult = & $nodePath -e $testJs 2>&1
+if ("$testResult" -match "OK") {{
+    Write-Host "  FIREBIRD CONECTADO!" -ForegroundColor Green
+}} else {{
+    Write-Host "  Aviso: $testResult" -ForegroundColor Red
+    Write-Host "  Verifique .env (senha/caminho do banco)" -ForegroundColor Yellow
+}}
 
-  Write-Host ""
-  Write-Host "============================================" -ForegroundColor Green
-  Write-Host "   INSTALACAO CONCLUIDA! v1.1.0"             -ForegroundColor Green
-  Write-Host "============================================" -ForegroundColor Green
-  Write-Host ""
-  Write-Host "  API_KEY: $API_KEY" -ForegroundColor Yellow
-  Write-Host ""
-  Write-Host "  Novos endpoints:" -ForegroundColor Cyan
-  Write-Host "    GET /api/products/list-all  - Lista TODOS os insumos" -ForegroundColor Cyan
-  Write-Host "    GET /api/tables             - Lista tabelas + contagem" -ForegroundColor Cyan
-  Write-Host "    GET /api/tables/:nome       - Explora qualquer tabela" -ForegroundColor Cyan
-  Write-Host ""
-  Write-Host "  Iniciando servidor na porta 3002..." -ForegroundColor Cyan
-  Write-Host "  Health: http://localhost:3002/api/health" -ForegroundColor Cyan
-  Write-Host "  Ctrl+C para parar" -ForegroundColor Cyan
-  Write-Host ""
+Write-Host ""
+Write-Host "============================================" -ForegroundColor Green
+Write-Host "   INSTALACAO CONCLUIDA! v1.1.0"             -ForegroundColor Green
+Write-Host "============================================" -ForegroundColor Green
+Write-Host ""
+Write-Host "  API_KEY: $API_KEY" -ForegroundColor Yellow
+Write-Host ""
+Write-Host "  Iniciando servidor na porta 3002..." -ForegroundColor Cyan
+Write-Host "  Health: http://localhost:3002/api/health" -ForegroundColor Cyan
+Write-Host "  Ctrl+C para parar" -ForegroundColor Cyan
+Write-Host ""
 
-  & $nodePath "$DIR\dist\index.js"
-  
+& $nodePath "$DIR\dist\index.js"
