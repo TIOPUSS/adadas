@@ -31,7 +31,7 @@ router.post('/rules', async (req: AuthRequest, res: Response) => {
   try {
     const { id, name, type, fixedFactor, laborCost, minimumPrice, cmvPercent, adjustmentPercent, adjustmentFixed, isActive, tiers } = req.body;
 
-    const { capsuleCost, excipientPercent, packagingCost } = req.body;
+    const { capsuleSizes, excipientCostPerGram, packagingCost } = req.body;
 
     const validType = ['fixed', 'blend'].includes(type) ? type : 'blend';
     const validFactor = Math.max(0.1, Math.min(fixedFactor ?? 2.5, 100));
@@ -40,9 +40,19 @@ router.post('/rules', async (req: AuthRequest, res: Response) => {
     const validCmv = Math.max(0, Math.min(cmvPercent ?? 20, 100));
     const validAdjPercent = Math.max(-100, Math.min(adjustmentPercent ?? 0, 1000));
     const validAdjFixed = adjustmentFixed ?? 0;
-    const validCapsuleCost = Math.max(0, capsuleCost ?? 0.08);
-    const validExcipientPercent = Math.max(0, Math.min(excipientPercent ?? 15, 100));
+    const validExcipientCost = Math.max(0, excipientCostPerGram ?? 0.02);
     const validPackagingCost = Math.max(0, packagingCost ?? 5);
+
+    let validCapsuleSizes = '[]';
+    if (Array.isArray(capsuleSizes)) {
+      validCapsuleSizes = JSON.stringify(capsuleSizes.map((c: any) => ({
+        size: String(c.size || '0'),
+        capacityMg: Math.max(1, Number(c.capacityMg) || 500),
+        pricePerUnit: Math.max(0, Number(c.pricePerUnit) || 0.08),
+      })));
+    } else if (typeof capsuleSizes === 'string') {
+      validCapsuleSizes = capsuleSizes;
+    }
 
     const ruleData = {
       tenantId: user.tenantId,
@@ -54,8 +64,8 @@ router.post('/rules', async (req: AuthRequest, res: Response) => {
       cmvPercent: validCmv,
       adjustmentPercent: validAdjPercent,
       adjustmentFixed: validAdjFixed,
-      capsuleCost: validCapsuleCost,
-      excipientPercent: validExcipientPercent,
+      capsuleSizes: validCapsuleSizes,
+      excipientCostPerGram: validExcipientCost,
       packagingCost: validPackagingCost,
       isActive: isActive ?? true,
     };
@@ -281,8 +291,17 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
           laborCost: 29,
           minimumPrice: 80,
           cmvPercent: 30,
-          capsuleCost: 0.08,
-          excipientPercent: 15,
+          capsuleSizes: JSON.stringify([
+            { size: '5', capacityMg: 100, pricePerUnit: 0.05 },
+            { size: '4', capacityMg: 145, pricePerUnit: 0.06 },
+            { size: '3', capacityMg: 200, pricePerUnit: 0.06 },
+            { size: '2', capacityMg: 260, pricePerUnit: 0.07 },
+            { size: '1', capacityMg: 365, pricePerUnit: 0.07 },
+            { size: '0', capacityMg: 500, pricePerUnit: 0.08 },
+            { size: '00', capacityMg: 680, pricePerUnit: 0.10 },
+            { size: '000', capacityMg: 1000, pricePerUnit: 0.15 },
+          ]),
+          excipientCostPerGram: 0.02,
           packagingCost: 5,
           adjustmentPercent: 0,
           adjustmentFixed: 0,

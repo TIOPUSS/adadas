@@ -18,6 +18,12 @@ interface PricingTier {
     sortOrder: number;
 }
 
+interface CapsuleSize {
+    size: string;
+    capacityMg: number;
+    pricePerUnit: number;
+}
+
 interface PricingRule {
     id?: string;
     name: string;
@@ -28,8 +34,8 @@ interface PricingRule {
     cmvPercent: number;
     adjustmentPercent: number;
     adjustmentFixed: number;
-    capsuleCost: number;
-    excipientPercent: number;
+    capsuleSizes: CapsuleSize[];
+    excipientCostPerGram: number;
     packagingCost: number;
     isActive: boolean;
     tiers: PricingTier[];
@@ -55,16 +61,22 @@ interface SimIngredient {
 interface SimResult {
     success: boolean;
     ingredients: any[];
-    rawMaterialCost: number;
+    custoIngredientes: number;
+    capsuleSize: string;
+    capsuleCapacityMg: number;
+    capsulePriceUnit: number;
+    custoCapsulas: number;
+    activeWeightMg: number;
+    excipientWeightMg: number;
+    excipientCostPerGram: number;
+    custoExcipiente: number;
+    custoEmbalagem: number;
+    custoMateriaPrima: number;
     factorApplied: number;
     factorType: string;
-    costAfterFactor: number;
+    custoComFator: number;
     laborCost: number;
-    capsuleCostUnit: number;
-    capsuleCostTotal: number;
-    excipientPercent: number;
-    excipientCost: number;
-    packagingCost: number;
+    custoManipulacao: number;
     cmvPercent: number;
     cmvValue: number;
     adjustmentTotal: number;
@@ -77,6 +89,17 @@ interface SimResult {
     error?: string;
 }
 
+const DEFAULT_CAPSULES: CapsuleSize[] = [
+    { size: '5', capacityMg: 100, pricePerUnit: 0.05 },
+    { size: '4', capacityMg: 145, pricePerUnit: 0.06 },
+    { size: '3', capacityMg: 200, pricePerUnit: 0.06 },
+    { size: '2', capacityMg: 260, pricePerUnit: 0.07 },
+    { size: '1', capacityMg: 365, pricePerUnit: 0.07 },
+    { size: '0', capacityMg: 500, pricePerUnit: 0.08 },
+    { size: '00', capacityMg: 680, pricePerUnit: 0.10 },
+    { size: '000', capacityMg: 1000, pricePerUnit: 0.15 },
+];
+
 const DEFAULT_RULE: PricingRule = {
     name: 'Padrão GFarma',
     type: 'blend',
@@ -86,8 +109,8 @@ const DEFAULT_RULE: PricingRule = {
     cmvPercent: 30,
     adjustmentPercent: 0,
     adjustmentFixed: 0,
-    capsuleCost: 0.08,
-    excipientPercent: 15,
+    capsuleSizes: [...DEFAULT_CAPSULES],
+    excipientCostPerGram: 0.02,
     packagingCost: 5,
     isActive: true,
     tiers: [
@@ -101,6 +124,15 @@ const DEFAULT_RULE: PricingRule = {
         { costFrom: 600.01, costTo: 0, factor: 1.3, sortOrder: 7 },
     ],
 };
+
+function parseCapsuleSizes(raw: any): CapsuleSize[] {
+    if (Array.isArray(raw)) return raw;
+    try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+    } catch {}
+    return [...DEFAULT_CAPSULES];
+}
 
 export default function PricingClientPage() {
     const router = useRouter();
@@ -149,7 +181,7 @@ export default function PricingClientPage() {
             const res = await fetch('/api/pricing/rules', { headers: getAuthHeaders() });
             if (res.ok) {
                 const data = await res.json();
-                setRules(data);
+                setRules(data.map((r: any) => ({ ...r, capsuleSizes: parseCapsuleSizes(r.capsuleSizes) })));
             }
         } catch { }
         setLoading(false);
@@ -451,10 +483,10 @@ function RulesTab({ rules, editingRule, setEditingRule, saveRule, deleteRule, sa
                                             MO R$ {rule.laborCost.toFixed(2)}
                                         </span>
                                         <span className="flex items-center gap-1">
-                                            💊 R$ {(rule.capsuleCost ?? 0).toFixed(2)}/un
+                                            💊 {(rule.capsuleSizes?.length || 0)} tamanhos
                                         </span>
                                         <span className="flex items-center gap-1">
-                                            🧂 Exc {(rule.excipientPercent ?? 0)}%
+                                            🧂 Exc R$ {(rule.excipientCostPerGram ?? 0.02).toFixed(2)}/g
                                         </span>
                                         <span className="flex items-center gap-1">
                                             📦 R$ {(rule.packagingCost ?? 0).toFixed(2)}
@@ -630,31 +662,85 @@ function RuleEditor({ rule, setRule, onSave, saving, onCancel }: {
                     <FlaskConical className="w-4 h-4 text-blue-500" />
                     <h3 className="text-sm font-semibold text-foreground">Custos de Produção (Fórmula Certa)</h3>
                 </div>
-                <div className="grid grid-cols-3 gap-4">
-                    <FieldGroup label="Custo por Cápsula (R$)" hint="Preço unitário da cápsula/sachê">
+
+                <div className="mb-4">
+                    <div className="flex justify-between items-center mb-2">
+                        <label className="text-sm font-medium text-foreground/70">💊 Tabela de Cápsulas</label>
+                        <button
+                            onClick={() => updateField('capsuleSizes', [...(local.capsuleSizes || []), { size: '', capacityMg: 0, pricePerUnit: 0 }])}
+                            className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-500 hover:bg-blue-500/10 rounded-lg transition-colors"
+                            data-testid="button-add-capsule"
+                        >
+                            <Plus className="w-3 h-3" /> Tamanho
+                        </button>
+                    </div>
+                    <div className="space-y-1.5">
+                        <div className="grid grid-cols-[60px_1fr_1fr_32px] gap-2 text-xs text-foreground/40 font-medium px-1">
+                            <span>Tam.</span><span>Capacidade (mg)</span><span>Preço/un (R$)</span><span></span>
+                        </div>
+                        {(local.capsuleSizes || []).map((cap, idx) => (
+                            <div key={idx} className="grid grid-cols-[60px_1fr_1fr_32px] gap-2 items-center" data-testid={`capsule-row-${idx}`}>
+                                <input
+                                    value={cap.size}
+                                    onChange={e => {
+                                        const updated = [...local.capsuleSizes];
+                                        updated[idx] = { ...updated[idx], size: e.target.value };
+                                        updateField('capsuleSizes', updated);
+                                    }}
+                                    className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground text-center outline-none focus:ring-1 focus:ring-blue-500/30"
+                                    placeholder="0"
+                                    data-testid={`input-capsule-size-${idx}`}
+                                />
+                                <input
+                                    type="number"
+                                    value={cap.capacityMg || ''}
+                                    onChange={e => {
+                                        const updated = [...local.capsuleSizes];
+                                        updated[idx] = { ...updated[idx], capacityMg: parseFloat(e.target.value) || 0 };
+                                        updateField('capsuleSizes', updated);
+                                    }}
+                                    className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-blue-500/30"
+                                    placeholder="500"
+                                    data-testid={`input-capsule-capacity-${idx}`}
+                                />
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    value={cap.pricePerUnit || ''}
+                                    onChange={e => {
+                                        const updated = [...local.capsuleSizes];
+                                        updated[idx] = { ...updated[idx], pricePerUnit: parseFloat(e.target.value) || 0 };
+                                        updateField('capsuleSizes', updated);
+                                    }}
+                                    className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-blue-500/30"
+                                    placeholder="0.08"
+                                    data-testid={`input-capsule-price-${idx}`}
+                                />
+                                <button
+                                    onClick={() => updateField('capsuleSizes', local.capsuleSizes.filter((_, i) => i !== idx))}
+                                    className="p-1 text-foreground/20 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                                    data-testid={`button-remove-capsule-${idx}`}
+                                >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                    <p className="text-xs text-foreground/40 mt-1.5">O sistema seleciona automaticamente a menor cápsula que comporta o peso total dos ativos (igual FC)</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                    <FieldGroup label="🧂 Excipiente QSP (R$/g)" hint="Custo por grama do excipiente (celulose, amido, etc.)">
                         <input
                             type="number"
                             step="0.01"
-                            value={local.capsuleCost}
-                            onChange={e => updateField('capsuleCost', parseFloat(e.target.value) || 0)}
+                            value={local.excipientCostPerGram}
+                            onChange={e => updateField('excipientCostPerGram', parseFloat(e.target.value) || 0)}
                             className={inputClass}
-                            data-testid="input-capsule-cost"
+                            data-testid="input-excipient-cost"
                         />
                     </FieldGroup>
-                    <FieldGroup label="Excipiente (%)" hint="% sobre custo de ingredientes (QSP)">
-                        <div className="relative">
-                            <input
-                                type="number"
-                                step="1"
-                                value={local.excipientPercent}
-                                onChange={e => updateField('excipientPercent', parseFloat(e.target.value) || 0)}
-                                className={inputClass}
-                                data-testid="input-excipient-percent"
-                            />
-                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/30 text-sm">%</span>
-                        </div>
-                    </FieldGroup>
-                    <FieldGroup label="Embalagem (R$)" hint="Custo fixo de embalagem por fórmula">
+                    <FieldGroup label="📦 Embalagem (R$)" hint="Custo fixo: pote + rótulo + lacre">
                         <input
                             type="number"
                             step="0.01"
@@ -1086,33 +1172,31 @@ function SimulatorTab({ ingredients, setIngredients, units, setUnits, result, si
                             </div>
 
                             <div className="border-t border-border pt-4 space-y-2">
-                                <ResultLine label="Custo matéria-prima" value={result.rawMaterialCost} />
+                                <div className="text-xs font-semibold text-foreground/40 uppercase mb-1">Matéria-Prima</div>
+                                <ResultLine label="Custo ingredientes" value={result.custoIngredientes} />
+                                <ResultLine
+                                    label={`💊 Cápsulas tam. ${result.capsuleSize} (${result.numberOfUnits}un × R$ ${result.capsulePriceUnit.toFixed(2)})`}
+                                    value={result.custoCapsulas}
+                                />
+                                <ResultLine
+                                    label={`🧂 Excipiente QSP (${result.excipientWeightMg.toFixed(0)}mg × R$ ${result.excipientCostPerGram.toFixed(2)}/g × ${result.numberOfUnits}un)`}
+                                    value={result.custoExcipiente}
+                                />
+                                <ResultLine label="📦 Embalagem" value={result.custoEmbalagem} />
+                                <div className="flex justify-between items-center text-sm font-semibold border-t border-border/50 pt-2 mt-1">
+                                    <span className="text-foreground/60">Matéria-prima total</span>
+                                    <span className="text-foreground">R$ {result.custoMateriaPrima.toFixed(2)}</span>
+                                </div>
+
+                                <div className="text-xs font-semibold text-foreground/40 uppercase mt-4 mb-1">Precificação</div>
                                 <ResultLine
                                     label={`Fator (${result.factorType}) ${result.factorApplied.toFixed(2)}x`}
-                                    value={result.costAfterFactor}
+                                    value={result.custoComFator}
                                 />
                                 <ResultLine
-                                    label={`Mão de obra (${result.numberOfUnits} un × R$ ${(result.laborCost / result.numberOfUnits).toFixed(2)})`}
-                                    value={result.laborCost}
+                                    label={`Manipulação (${result.numberOfUnits}un × R$ ${result.laborCost.toFixed(2)})`}
+                                    value={result.custoManipulacao}
                                 />
-                                {result.capsuleCostTotal > 0 && (
-                                    <ResultLine
-                                        label={`💊 Cápsulas (${result.numberOfUnits} un × R$ ${result.capsuleCostUnit.toFixed(2)})`}
-                                        value={result.capsuleCostTotal}
-                                    />
-                                )}
-                                {result.excipientCost > 0 && (
-                                    <ResultLine
-                                        label={`🧂 Excipiente QSP (${result.excipientPercent}%)`}
-                                        value={result.excipientCost}
-                                    />
-                                )}
-                                {result.packagingCost > 0 && (
-                                    <ResultLine
-                                        label="📦 Embalagem"
-                                        value={result.packagingCost}
-                                    />
-                                )}
                                 <ResultLine
                                     label={`CMV (${result.cmvPercent}%)`}
                                     value={result.cmvValue}
@@ -1125,6 +1209,12 @@ function SimulatorTab({ ingredients, setIngredients, units, setUnits, result, si
                                         showSign
                                     />
                                 )}
+
+                                <div className="flex items-center gap-2 text-xs text-foreground/30 mt-2">
+                                    <Info className="w-3.5 h-3.5" />
+                                    <span>Peso ativo: {result.activeWeightMg.toFixed(1)}mg/un | Cápsula: {result.capsuleSize} ({result.capsuleCapacityMg}mg) | QSP: {result.excipientWeightMg.toFixed(0)}mg</span>
+                                </div>
+
                                 <div className="flex justify-between items-center text-lg font-bold border-t border-border pt-3 mt-3">
                                     <span className="text-foreground">PREÇO FINAL</span>
                                     <span className="text-brand-gold text-xl">R$ {result.finalPrice.toFixed(2)}</span>

@@ -591,8 +591,18 @@ async function main() {
         const pricingRule = await prisma.pricingRule.create({
             data: {
                 tenantId: gfarma.id, name: 'Padrão GFarma', type: 'blend', fixedFactor: 2.5,
-                laborCost: 29, minimumPrice: 80, cmvPercent: 30, capsuleCost: 0.08,
-                excipientPercent: 15, packagingCost: 5, adjustmentPercent: 0, adjustmentFixed: 0, isActive: true,
+                laborCost: 29, minimumPrice: 80, cmvPercent: 30,
+                capsuleSizes: JSON.stringify([
+                    { size: '5', capacityMg: 100, pricePerUnit: 0.05 },
+                    { size: '4', capacityMg: 145, pricePerUnit: 0.06 },
+                    { size: '3', capacityMg: 200, pricePerUnit: 0.06 },
+                    { size: '2', capacityMg: 260, pricePerUnit: 0.07 },
+                    { size: '1', capacityMg: 365, pricePerUnit: 0.07 },
+                    { size: '0', capacityMg: 500, pricePerUnit: 0.08 },
+                    { size: '00', capacityMg: 680, pricePerUnit: 0.10 },
+                    { size: '000', capacityMg: 1000, pricePerUnit: 0.15 },
+                ]),
+                excipientCostPerGram: 0.02, packagingCost: 5, adjustmentPercent: 0, adjustmentFixed: 0, isActive: true,
             },
         });
         const blendTiers = [

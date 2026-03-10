@@ -875,13 +875,13 @@ Considere válida qualquer menção a suplementos, vitaminas, minerais ou medica
             new Promise<any>((_, reject) => setTimeout(() => reject(new Error('FC formula quote timeout')), 20000)),
           ]);
 
-          if (fcQuote.success && fcQuote.rawMaterialCost > 0) {
-            formulaSubtotal = fcQuote.rawMaterialCost;
+          if (fcQuote.success && (fcQuote.custoMateriaPrima || fcQuote.rawMaterialCost) > 0) {
+            formulaSubtotal = fcQuote.custoMateriaPrima || fcQuote.rawMaterialCost || 0;
             formulaQuoteData = fcQuote;
             usedFormulaQuote = true;
 
             flowLogger.info({
-              rawMaterialCost: fcQuote.rawMaterialCost,
+              custoMateriaPrima: fcQuote.custoMateriaPrima,
               breakdown: fcQuote.breakdown,
               capsuleSize: fcQuote.capsuleSize,
             }, 'FC formula quote received');
@@ -1003,13 +1003,13 @@ Considere válida qualquer menção a suplementos, vitaminas, minerais ou medica
 
         if (pricingResult.success && pricingResult.finalPrice > 0) {
           formulaCost = pricingResult.finalPrice;
-          manipulationCost = pricingResult.laborCost;
+          manipulationCost = pricingResult.custoManipulacao;
           flowLogger.info({
             pricingMethod: 'pricing_calculator',
             ruleName: pricingResult.ruleName,
             factorApplied: pricingResult.factorApplied,
             factorType: pricingResult.factorType,
-            rawMaterialCost: pricingResult.rawMaterialCost,
+            custoMateriaPrima: pricingResult.custoMateriaPrima,
             finalPrice: pricingResult.finalPrice,
           }, 'Using pricing calculator rules');
         } else {
