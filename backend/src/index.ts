@@ -93,7 +93,10 @@ app.get('/dl/:filename', (_req, res) => {
   if (!entry) return res.status(404).send('Not found');
   const candidates = [
     path.join(process.cwd(), entry.dir),
+    path.join(process.cwd(), 'backend', entry.dir),
+    path.resolve(__dirname, '..', entry.dir),
     path.resolve(__dirname, '..', '..', entry.dir),
+    path.resolve(__dirname, '..', '..', 'backend', entry.dir),
   ];
   const filePath = candidates.find(f => fs.existsSync(f));
   if (filePath) {
