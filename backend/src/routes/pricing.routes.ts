@@ -220,8 +220,16 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
       where: { tenantId: user.tenantId },
     });
 
-    if (!config?.fcApiEnabled || !config?.fcAgentUrl) {
+    if (!config?.fcApiEnabled) {
+      return res.status(400).json({ error: 'Integração com Formula Certa não está habilitada. Ative em Fluxo Comercial → Configurações.' });
+    }
+
+    const mode = config.fcMode === 'cloud' ? 'cloud' : (config.fcMode === 'api' ? 'cloud' : 'agent');
+    if (mode === 'agent' && !config.fcAgentUrl) {
       return res.status(400).json({ error: 'FC Agent não configurado. Configure a URL do agente em Fluxo Comercial → Configurações.' });
+    }
+    if (mode === 'cloud' && !config.fcApiBaseUrl && !config.fcApiUsername) {
+      return res.status(400).json({ error: 'Credenciais da API Cloud do Formula Certa não configuradas.' });
     }
 
     let totalSynced = 0;

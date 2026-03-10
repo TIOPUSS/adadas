@@ -75,7 +75,8 @@ type FCMode = 'cloud' | 'agent';
 
 class FCertaApiService {
   private getMode(config: any): FCMode {
-    return (config?.fcMode === 'cloud') ? 'cloud' : 'agent';
+    const m = config?.fcMode;
+    return (m === 'cloud' || m === 'api') ? 'cloud' : 'agent';
   }
 
   private getAgentClient(agentUrl: string, apiKey: string) {
@@ -578,10 +579,102 @@ class FCertaApiService {
       where: { tenantId },
     });
 
-    if (this.getMode(config) !== 'agent' || !config?.fcAgentUrl) {
+    if (!config?.fcApiEnabled) {
       return [];
     }
 
+    const mode = this.getMode(config);
+
+    if (mode === 'agent') {
+      if (!config.fcAgentUrl) return [];
+      return this.listAllProductsViaAgent(tenantId, config);
+    }
+
+    return this.listAllProductsViaCloud(tenantId, config);
+  }
+
+  private async listAllProductsViaCloud(tenantId: string, config: any): Promise<any[]> {
+    const token = await this.ensureToken(tenantId);
+    if (!token) {
+      fcLogger.warn({ tenantId }, 'listAllProducts cloud: no valid token, cannot sync');
+      return [];
+    }
+
+    const baseUrl = config.fcApiBaseUrl || 'https://formulacertaprodv2.fagrontech.com.br';
+    const client = this.getCloudClient(baseUrl, token);
+    const allProducts = new Map<string, any>();
+    const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
+    let failedPrefixes = 0;
+
+    const searchEndpoints = [
+      (term: string) => `/api/v2/orcamento/getmateriaprima?TenantId=${encodeURIComponent(config.fcTenantId || '')}&Pesquisa=${encodeURIComponent(term)}`,
+      (term: string) => `/api/v2/materiaprima/pesquisar?TenantId=${encodeURIComponent(config.fcTenantId || '')}&Pesquisa=${encodeURIComponent(term)}`,
+      (term: string) => `/api/v2/insumo/pesquisar?TenantId=${encodeURIComponent(config.fcTenantId || '')}&Pesquisa=${encodeURIComponent(term)}`,
+    ];
+
+    let workingEndpoint: ((term: string) => string) | null = null;
+
+    for (const epFn of searchEndpoints) {
+      try {
+        const resp = await client.get(epFn('a'));
+        const data = resp.data as any;
+        const items = Array.isArray(data) ? data : (data?.Data || data?.Items || data?.Results || data?.MateriaPrima || []);
+        if (Array.isArray(items)) {
+          workingEndpoint = epFn;
+          fcLogger.info({ tenantId, endpoint: epFn('test'), sampleCount: items.length }, 'Cloud product endpoint found');
+          for (const p of items) {
+            const key = p.Codigo || p.codigo || p.Id || (p.Descricao || p.descricao || p.Nome || p.nome || '').trim().toLowerCase();
+            if (key) allProducts.set(String(key), this.normalizeCloudProduct(p));
+          }
+          break;
+        }
+      } catch {
+        continue;
+      }
+    }
+
+    if (!workingEndpoint) {
+      fcLogger.warn({ tenantId }, 'No working cloud product search endpoint found');
+      return [];
+    }
+
+    const fetchPrefix = async (prefix: string): Promise<void> => {
+      try {
+        const resp = await client.get(workingEndpoint!(prefix));
+        const data = resp.data as any;
+        const items = Array.isArray(data) ? data : (data?.Data || data?.Items || data?.Results || data?.MateriaPrima || []);
+        if (!Array.isArray(items)) return;
+        for (const p of items) {
+          const key = p.Codigo || p.codigo || p.Id || (p.Descricao || p.descricao || p.Nome || p.nome || '').trim().toLowerCase();
+          if (key) allProducts.set(String(key), this.normalizeCloudProduct(p));
+        }
+      } catch (error: any) {
+        failedPrefixes++;
+        fcLogger.warn({ tenantId, prefix, error: error.message }, 'listAllProducts cloud fetch failed');
+      }
+    };
+
+    for (let i = 0; i < CHARS.length; i += 4) {
+      const batch = CHARS.slice(i, i + 4);
+      await Promise.all(batch.map(ch => fetchPrefix(ch)));
+    }
+
+    fcLogger.info({ tenantId, totalFound: allProducts.size, failedPrefixes }, 'listAllProducts cloud completed');
+    return Array.from(allProducts.values());
+  }
+
+  private normalizeCloudProduct(p: any): any {
+    return {
+      codigo: p.Codigo || p.codigo || p.Id || null,
+      descricao: p.Descricao || p.descricao || p.Nome || p.nome || '',
+      preco: parseFloat(p.Preco || p.preco || p.PrecoUnitario || p.precoUnitario || p.Custo || p.custo || 0) || 0,
+      unidade: p.Unidade || p.unidade || p.UnidadeMedida || 'g',
+      estoque: p.Estoque != null ? p.Estoque : (p.estoque != null ? p.estoque : (p.Saldo != null ? p.Saldo : null)),
+      categoria: p.Categoria || p.categoria || p.Grupo || p.grupo || null,
+    };
+  }
+
+  private async listAllProductsViaAgent(tenantId: string, config: any): Promise<any[]> {
     const client = this.getAgentClient(config.fcAgentUrl, config.fcAgentApiKey);
     const allProducts = new Map<string, any>();
     const LIMIT_THRESHOLD = 45;
@@ -611,7 +704,7 @@ class FCertaApiService {
         }
       } catch (error: any) {
         failedPrefixes++;
-        fcLogger.warn({ tenantId, prefix, error: error.message }, 'listAllProducts fetch failed');
+        fcLogger.warn({ tenantId, prefix, error: error.message }, 'listAllProducts agent fetch failed');
       }
     };
 
@@ -623,7 +716,7 @@ class FCertaApiService {
       await Promise.all(batch.map(term => fetchPrefix(term, 0)));
     }
 
-    fcLogger.info({ tenantId, totalFound: allProducts.size, failedPrefixes }, 'listAllProducts completed');
+    fcLogger.info({ tenantId, totalFound: allProducts.size, failedPrefixes }, 'listAllProducts agent completed');
     return Array.from(allProducts.values());
   }
 
