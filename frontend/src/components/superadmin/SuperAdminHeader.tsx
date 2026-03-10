@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
     BarChart3, Building2, DollarSign, CreditCard, Activity,
     Users, Key, ClipboardList, MessageSquare, Shield,
-    LogOut, Menu, X,
+    LogOut, Menu, X, Server,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { clearSuperAdminSession, getSuperAdminName } from '@/lib/superadmin-auth';
@@ -30,6 +30,7 @@ const getActivePage = (path: string): string => {
     if (path.startsWith('/superadmin/api-keys')) return 'api-keys';
     if (path.startsWith('/superadmin/audit')) return 'audit';
     if (path.startsWith('/superadmin/conversas')) return 'conversas';
+    if (path.startsWith('/superadmin/fc-agent')) return 'fc-agent';
     return 'dashboard';
 };
 
@@ -97,6 +98,7 @@ export default memo(function SuperAdminSidebar() {
 
                     {nl(MessageSquare, 'conversas', 'Conversas', '/superadmin/conversas')}
                     {nl(ClipboardList, 'audit', 'Auditoria', '/superadmin/audit')}
+                    {nl(Server, 'fc-agent', 'FC Agent', '/superadmin/fc-agent')}
                 </nav>
 
                 <div className="flex flex-col gap-2 items-center pb-4 shrink-0">
@@ -161,6 +163,7 @@ export default memo(function SuperAdminSidebar() {
                             <MobileMenuLink icon={Key} label="Chaves IA" active={activePage === 'api-keys'} href="/superadmin/api-keys" onClick={closeMobile} brandColor={BRAND_COLOR} />
                             <MobileMenuLink icon={MessageSquare} label="Conversas" active={activePage === 'conversas'} href="/superadmin/conversas" onClick={closeMobile} brandColor={BRAND_COLOR} />
                             <MobileMenuLink icon={ClipboardList} label="Auditoria" active={activePage === 'audit'} href="/superadmin/audit" onClick={closeMobile} brandColor={BRAND_COLOR} />
+                            <MobileMenuLink icon={Server} label="FC Agent" active={activePage === 'fc-agent'} href="/superadmin/fc-agent" onClick={closeMobile} brandColor={BRAND_COLOR} />
                         </div>
 
                         <div className="border-t border-foreground/10 p-4 flex items-center justify-between">

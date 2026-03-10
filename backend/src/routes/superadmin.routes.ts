@@ -1615,4 +1615,49 @@ router.post('/api-keys/:tenantId/test-groq', superadminMiddleware, async (req: S
     }
 });
 
+router.get('/fc-agent/status', async (req: SuperAdminRequest, res: Response) => {
+    try {
+        const configs = await prisma.commercialConfig.findMany({
+            include: { tenant: { select: { id: true, name: true } } },
+        });
+
+        const tenants = await Promise.all(configs.map(async (c) => {
+            const productCount = await prisma.pricingProduct.count({ where: { tenantId: c.tenantId } });
+            return {
+                tenantId: c.tenantId,
+                tenantName: c.tenant?.name || c.tenantId,
+                fcEnabled: c.fcApiEnabled || false,
+                fcMode: c.fcMode || null,
+                fcAgentUrl: c.fcAgentUrl || null,
+                agentOnline: null as boolean | null,
+                firebirdConnected: null as boolean | null,
+                lastSync: null,
+                productCount,
+            };
+        }));
+
+        res.json({ tenants });
+    } catch (error: any) {
+        saLogger.error({ error: error.message }, 'FC Agent status fetch failed');
+        res.status(500).json({ error: error.message });
+    }
+});
+
+router.post('/fc-agent/test/:tenantId', async (req: SuperAdminRequest, res: Response) => {
+    try {
+        const { tenantId } = req.params;
+        const { fcertaApiService } = await import('../services/fcerta-api.service');
+        const result = await fcertaApiService.testConnection(tenantId);
+        res.json({
+            success: result.success,
+            message: result.message,
+            mode: result.mode || null,
+            firebirdConnected: result.agentStatus?.firebird ?? null,
+        });
+    } catch (error: any) {
+        saLogger.error({ error: error.message }, 'FC Agent test failed');
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
 export default router;
