@@ -48,6 +48,7 @@ import superadminRoutes from './routes/superadmin.routes';
 import vacanciesRoutes from './routes/vacancies.routes';
 import vehiclesRoutes from './routes/vehicles.routes';
 import metaTokenRoutes from './routes/meta-token.routes';
+import pricingRoutes from './routes/pricing.routes';
 import { fcertaPollingService } from './services/fcerta-polling.service';
 
 process.on('unhandledRejection', (reason) => {
@@ -321,6 +322,7 @@ app.use('/meta/token', metaTokenRoutes);
 app.use('/vacancies', requireFeature('featureTeams'), vacanciesRoutes);
 app.use('/vehicles', vehiclesRoutes);
 app.use('/fcerta', fcertaRoutes);
+app.use('/pricing', authMiddleware, pricingRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Rota não encontrada' });

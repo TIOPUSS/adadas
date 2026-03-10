@@ -29,6 +29,7 @@ import {
     Workflow,
     FileText,
     FlaskConical,
+    Calculator,
     Car,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -59,6 +60,7 @@ const getActivePage = (path: string): string => {
     if (path.startsWith('/products')) return 'products';
     if (path.startsWith('/vehicles')) return 'vehicles';
     if (path.startsWith('/admin/fcerta')) return 'fcerta-config';
+    if (path.startsWith('/admin/pricing')) return 'pricing-config';
     if (path.startsWith('/bot-simulator')) return 'bot-simulator';
     if (path.startsWith('/reports')) return 'reports';
     if (path.startsWith('/sla-dashboard')) return 'sla-dashboard';
@@ -80,7 +82,7 @@ const ALL_ROUTES = [
     '/dashboard', '/chat/functional', '/contacts', '/distribution', '/team',
     '/departments', '/bot-config', '/flow-builder', '/bot-simulator',
     '/intent-rules', '/knowledge-base', '/templates', '/commercial-config',
-    '/products', '/vehicles', '/admin/fcerta', '/vacancies', '/reports', '/sla-dashboard',
+    '/products', '/vehicles', '/admin/fcerta', '/admin/pricing', '/vacancies', '/reports', '/sla-dashboard',
     '/wallboard', '/activity', '/hierarchy', '/admin/team', '/settings',
     '/notifications',
 ];
@@ -156,6 +158,7 @@ export const Sidebar = memo(function Sidebar() {
                     {isAdmin && features.featureCommercial && features.tenantType !== 'rh' && nl(ShoppingCart, 'commercial-config', 'Fluxo Comercial', '/commercial-config')}
                     {isAdmin && features.featureCommercial && features.tenantType !== 'rh' && nl(Package, 'products', 'Produtos', '/products')}
                     {isAdmin && features.featureCommercial && features.tenantType !== 'rh' && nl(FlaskConical, 'fcerta-config', 'Fórmula Certa', '/admin/fcerta')}
+                    {isAdmin && features.featureCommercial && features.tenantType !== 'rh' && nl(Calculator, 'pricing-config', 'Precificação', '/admin/pricing')}
                     {isAdmin && nl(Car, 'vehicles', 'Veículos', '/vehicles')}
 
                     {isAdmin && features.featureTeams && features.tenantType === 'rh' && <div className="w-8 mx-auto my-1 border-t border-foreground/8" />}
@@ -257,6 +260,7 @@ export const Sidebar = memo(function Sidebar() {
                             {isAdmin && features.featureCommercial && features.tenantType !== 'rh' && <MobileMenuLink icon={ShoppingCart} label="Fluxo Comercial" active={activePage === 'commercial-config'} href="/commercial-config" onClick={closeMobile} brandColor={brandColor} />}
                             {isAdmin && features.featureCommercial && features.tenantType !== 'rh' && <MobileMenuLink icon={Package} label="Produtos" active={activePage === 'products'} href="/products" onClick={closeMobile} brandColor={brandColor} />}
                             {isAdmin && features.featureCommercial && features.tenantType !== 'rh' && <MobileMenuLink icon={FlaskConical} label="Fórmula Certa" active={activePage === 'fcerta-config'} href="/admin/fcerta" onClick={closeMobile} brandColor={brandColor} />}
+                            {isAdmin && features.featureCommercial && features.tenantType !== 'rh' && <MobileMenuLink icon={Calculator} label="Precificação" active={activePage === 'pricing-config'} href="/admin/pricing" onClick={closeMobile} brandColor={brandColor} />}
                             {isAdmin && <MobileMenuLink icon={Car} label="Veículos" active={activePage === 'vehicles'} href="/vehicles" onClick={closeMobile} brandColor={brandColor} />}
                             {features.featureReports && <MobileMenuLink icon={BarChart3} label="Relatórios" active={activePage === 'reports'} href="/reports" onClick={closeMobile} brandColor={brandColor} />}
                             {isAdminOrManager && features.featureSla && <MobileMenuLink icon={Shield} label="Dashboard SLA" active={activePage === 'sla-dashboard'} href="/sla-dashboard" onClick={closeMobile} brandColor={brandColor} />}

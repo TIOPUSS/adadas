@@ -1,0 +1,321 @@
+import { Router, Response } from 'express';
+import { prisma } from '../lib/prisma';
+import { AuthRequest } from '../middleware/auth.middleware';
+import { pricingCalculatorService } from '../services/pricing-calculator.service';
+import { fcertaApiService } from '../services/fcerta-api.service';
+import logger from '../lib/logger';
+
+const router = Router();
+const pricingLogger = logger.child({ service: 'pricing-routes' });
+
+router.get('/rules', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || !['ADMIN', 'SUPER'].includes(user.role)) return res.status(403).json({ error: 'Admin only' });
+
+  try {
+    const rules = await prisma.pricingRule.findMany({
+      where: { tenantId: user.tenantId },
+      include: { tiers: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(rules);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/rules', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || user.role !== 'ADMIN') return res.status(403).json({ error: 'Admin only' });
+
+  try {
+    const { id, name, type, fixedFactor, laborCost, minimumPrice, cmvPercent, adjustmentPercent, adjustmentFixed, isActive, tiers } = req.body;
+
+    const validType = ['fixed', 'blend'].includes(type) ? type : 'blend';
+    const validFactor = Math.max(0.1, Math.min(fixedFactor ?? 2.5, 100));
+    const validLabor = Math.max(0, laborCost ?? 45);
+    const validMinPrice = Math.max(0, minimumPrice ?? 0);
+    const validCmv = Math.max(0, Math.min(cmvPercent ?? 20, 100));
+    const validAdjPercent = Math.max(-100, Math.min(adjustmentPercent ?? 0, 1000));
+    const validAdjFixed = adjustmentFixed ?? 0;
+
+    const ruleData = {
+      tenantId: user.tenantId,
+      name: (name || 'Padrão').substring(0, 100),
+      type: validType,
+      fixedFactor: validFactor,
+      laborCost: validLabor,
+      minimumPrice: validMinPrice,
+      cmvPercent: validCmv,
+      adjustmentPercent: validAdjPercent,
+      adjustmentFixed: validAdjFixed,
+      isActive: isActive ?? true,
+    };
+
+    let rule;
+    if (id) {
+      const existing = await prisma.pricingRule.findFirst({ where: { id, tenantId: user.tenantId } });
+      if (!existing) return res.status(404).json({ error: 'Regra não encontrada' });
+      rule = await prisma.pricingRule.update({
+        where: { id },
+        data: ruleData,
+        include: { tiers: { orderBy: { sortOrder: 'asc' } } },
+      });
+    } else {
+      rule = await prisma.pricingRule.create({
+        data: ruleData,
+        include: { tiers: { orderBy: { sortOrder: 'asc' } } },
+      });
+    }
+
+    if (Array.isArray(tiers)) {
+      await prisma.pricingTier.deleteMany({ where: { pricingRuleId: rule.id } });
+      for (let i = 0; i < Math.min(tiers.length, 50); i++) {
+        const t = tiers[i];
+        await prisma.pricingTier.create({
+          data: {
+            pricingRuleId: rule.id,
+            costFrom: Math.max(0, t.costFrom ?? 0),
+            costTo: Math.max(0, t.costTo ?? 0),
+            factor: Math.max(0.1, Math.min(t.factor ?? 2.5, 100)),
+            sortOrder: i,
+          },
+        });
+      }
+
+      rule = await prisma.pricingRule.findUnique({
+        where: { id: rule.id },
+        include: { tiers: { orderBy: { sortOrder: 'asc' } } },
+      });
+    }
+
+    pricingLogger.info({ ruleId: rule!.id, name: rule!.name, tenantId: user.tenantId }, 'Pricing rule saved');
+    res.json(rule);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/rules/:id', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || user.role !== 'ADMIN') return res.status(403).json({ error: 'Admin only' });
+
+  try {
+    const existing = await prisma.pricingRule.findFirst({ where: { id: req.params.id, tenantId: user.tenantId } });
+    if (!existing) return res.status(404).json({ error: 'Regra não encontrada' });
+    await prisma.pricingRule.delete({ where: { id: req.params.id } });
+    res.json({ success: true });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/products', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || !['ADMIN', 'SUPER'].includes(user.role)) return res.status(403).json({ error: 'Admin only' });
+
+  try {
+    const search = (req.query.search as string) || '';
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = Math.min(parseInt(req.query.limit as string) || 50, 200);
+
+    const where: any = { tenantId: user.tenantId };
+    if (search) {
+      where.name = { contains: search, mode: 'insensitive' };
+    }
+
+    const [products, total] = await Promise.all([
+      prisma.pricingProduct.findMany({
+        where,
+        orderBy: { name: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.pricingProduct.count({ where }),
+    ]);
+
+    res.json({ products, total, page, limit });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/products', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || user.role !== 'ADMIN') return res.status(403).json({ error: 'Admin only' });
+
+  try {
+    const { id, fcCode, name, costPerGram, unit, category, isActive } = req.body;
+
+    if (!name) return res.status(400).json({ error: 'Nome é obrigatório' });
+
+    const data = {
+      tenantId: user.tenantId,
+      fcCode: fcCode || null,
+      name: name.trim(),
+      costPerGram: costPerGram ?? 0,
+      unit: unit || 'g',
+      category: category || null,
+      isActive: isActive ?? true,
+    };
+
+    if (typeof data.costPerGram === 'number' && data.costPerGram < 0) data.costPerGram = 0;
+
+    let product;
+    if (id) {
+      const existing = await prisma.pricingProduct.findFirst({ where: { id, tenantId: user.tenantId } });
+      if (!existing) return res.status(404).json({ error: 'Produto não encontrado' });
+      product = await prisma.pricingProduct.update({
+        where: { id },
+        data: { ...data, tenantId: user.tenantId },
+      });
+    } else {
+      product = await prisma.pricingProduct.create({ data });
+    }
+
+    res.json(product);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/products/:id', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || user.role !== 'ADMIN') return res.status(403).json({ error: 'Admin only' });
+
+  try {
+    const existing = await prisma.pricingProduct.findFirst({ where: { id: req.params.id, tenantId: user.tenantId } });
+    if (!existing) return res.status(404).json({ error: 'Produto não encontrado' });
+    await prisma.pricingProduct.delete({ where: { id: req.params.id } });
+    res.json({ success: true });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || user.role !== 'ADMIN') return res.status(403).json({ error: 'Admin only' });
+
+  try {
+    const config = await prisma.commercialConfig.findUnique({
+      where: { tenantId: user.tenantId },
+    });
+
+    if (!config?.fcApiEnabled || !config?.fcAgentUrl) {
+      return res.status(400).json({ error: 'FC Agent não configurado' });
+    }
+
+    const searchTerms = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'V', 'Z'];
+    let totalSynced = 0;
+    let totalNew = 0;
+    let totalUpdated = 0;
+
+    for (const term of searchTerms) {
+      try {
+        const result = await fcertaApiService.searchProducts(user.tenantId, term);
+        if (!result || !Array.isArray(result.products)) continue;
+
+        for (const p of result.products) {
+          if (!p.descricao) continue;
+
+          const existing = p.codigo
+            ? await prisma.pricingProduct.findFirst({
+                where: { tenantId: user.tenantId, fcCode: String(p.codigo) },
+              })
+            : await prisma.pricingProduct.findFirst({
+                where: { tenantId: user.tenantId, name: p.descricao.trim() },
+              });
+
+          const productData = {
+            tenantId: user.tenantId,
+            fcCode: p.codigo ? String(p.codigo) : null,
+            name: p.descricao.trim(),
+            costPerGram: p.preco || 0,
+            unit: p.unidade || 'g',
+            category: p.categoria || null,
+            isActive: true,
+            lastSyncedAt: new Date(),
+          };
+
+          if (existing) {
+            await prisma.pricingProduct.update({
+              where: { id: existing.id },
+              data: productData,
+            });
+            totalUpdated++;
+          } else {
+            await prisma.pricingProduct.create({ data: productData });
+            totalNew++;
+          }
+          totalSynced++;
+        }
+      } catch (e: any) {
+        pricingLogger.warn({ term, error: e.message }, 'Sync search failed for letter');
+      }
+    }
+
+    pricingLogger.info({ tenantId: user.tenantId, totalSynced, totalNew, totalUpdated }, 'FC product sync completed');
+    res.json({ success: true, totalSynced, totalNew, totalUpdated });
+  } catch (error: any) {
+    pricingLogger.error({ error: error.message }, 'FC product sync failed');
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/calculate', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+
+  try {
+    const { ingredients, numberOfUnits, ruleId } = req.body;
+
+    if (!Array.isArray(ingredients) || ingredients.length === 0) {
+      return res.status(400).json({ error: 'Envie uma lista de ingredientes' });
+    }
+
+    const result = await pricingCalculatorService.calculate({
+      tenantId: user.tenantId,
+      ingredients,
+      numberOfUnits: numberOfUnits || 1,
+      ruleId,
+    });
+
+    res.json(result);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/stats', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || !['ADMIN', 'SUPER'].includes(user.role)) return res.status(403).json({ error: 'Admin only' });
+
+  try {
+    const [rulesCount, productsCount, activeRule] = await Promise.all([
+      prisma.pricingRule.count({ where: { tenantId: user.tenantId } }),
+      prisma.pricingProduct.count({ where: { tenantId: user.tenantId } }),
+      prisma.pricingRule.findFirst({
+        where: { tenantId: user.tenantId, isActive: true },
+        include: { tiers: true },
+      }),
+    ]);
+
+    res.json({
+      rulesCount,
+      productsCount,
+      activeRule: activeRule ? {
+        name: activeRule.name,
+        type: activeRule.type,
+        fixedFactor: activeRule.fixedFactor,
+        laborCost: activeRule.laborCost,
+        cmvPercent: activeRule.cmvPercent,
+        tiersCount: activeRule.tiers.length,
+      } : null,
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+export default router;

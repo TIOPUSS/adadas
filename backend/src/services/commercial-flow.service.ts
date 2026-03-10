@@ -7,6 +7,7 @@ import { getPaymentGatewayProvider } from './payment-gateway';
 import { followupScheduler } from './followup-scheduler.service';
 import { postSaleService } from './post-sale.service';
 import { decryptIfNeeded } from '../lib/crypto';
+import { pricingCalculatorService } from './pricing-calculator.service';
 import logger from '../lib/logger';
 
 const flowLogger = logger.child({ service: 'commercial-flow' });
@@ -990,14 +991,37 @@ Considere válida qualquer menção a suplementos, vitaminas, minerais ou medica
           manipFeeSource: simulatedQuote.breakdown?.manipFeeSource,
         }, 'FC Agent simulated quote applied');
       } else {
-        const baseFixedCost = config.baseManipulationFee || 29;
-        const perUnitCost = 0.50;
-        manipulationCost = baseFixedCost + (perUnitCost * totalUnitsForPricing);
-        const marginPercent = config.marginPercent || 0;
-        const ingredientMarkup = formulaSubtotal * (marginPercent / 100);
-        formulaCost = manipulationCost + formulaSubtotal + ingredientMarkup;
+        const pricingResult = await pricingCalculatorService.calculate({
+          tenantId,
+          ingredients: resolvedCompounds.map((c: any) => ({
+            name: c.name,
+            quantity: parseFloat(c.concentration) || parseFloat(c.quantity) || 1,
+            unit: c.unit || 'mg',
+          })),
+          numberOfUnits: totalUnitsForPricing,
+        });
 
-        flowLogger.info({ fallbackReason: simulatedQuote?.error || 'FC Agent not available' }, 'Using fallback pricing model');
+        if (pricingResult.success && pricingResult.finalPrice > 0) {
+          formulaCost = pricingResult.finalPrice;
+          manipulationCost = pricingResult.laborCost;
+          flowLogger.info({
+            pricingMethod: 'pricing_calculator',
+            ruleName: pricingResult.ruleName,
+            factorApplied: pricingResult.factorApplied,
+            factorType: pricingResult.factorType,
+            rawMaterialCost: pricingResult.rawMaterialCost,
+            finalPrice: pricingResult.finalPrice,
+          }, 'Using pricing calculator rules');
+        } else {
+          const baseFixedCost = config.baseManipulationFee || 29;
+          const perUnitCost = 0.50;
+          manipulationCost = baseFixedCost + (perUnitCost * totalUnitsForPricing);
+          const marginPercent = config.marginPercent || 0;
+          const ingredientMarkup = formulaSubtotal * (marginPercent / 100);
+          formulaCost = manipulationCost + formulaSubtotal + ingredientMarkup;
+
+          flowLogger.info({ fallbackReason: pricingResult.error || simulatedQuote?.error || 'No pricing rules configured' }, 'Using legacy fallback pricing model');
+        }
       }
 
       const minimumPrice = config.minimumFormulaPrice || 0;

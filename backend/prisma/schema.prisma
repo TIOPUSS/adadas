@@ -88,6 +88,8 @@ model Tenant {
   vacancies        Vacancy[]
   jobApplications  JobApplication[]
   billingRecords   BillingRecord[]
+  pricingRules     PricingRule[]
+  pricingProducts  PricingProduct[]
 
   @@map("tenants")
   @@index([metaPhoneId])
@@ -791,4 +793,58 @@ model BillingRecord {
   @@index([month, year])
   @@index([quoteId])
   @@map("billing_records")
+}
+
+model PricingRule {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  name               String   @default("Padrão")
+  type               String   @default("blend")
+  fixedFactor        Float    @default(2.5)
+  laborCost          Float    @default(45)
+  minimumPrice       Float    @default(0)
+  cmvPercent         Float    @default(20)
+  adjustmentPercent  Float    @default(0)
+  adjustmentFixed    Float    @default(0)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  tiers              PricingTier[]
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@map("pricing_rules")
+}
+
+model PricingTier {
+  id              String   @id @default(uuid())
+  pricingRuleId   String
+  costFrom        Float    @default(0)
+  costTo          Float    @default(0)
+  factor          Float    @default(2.5)
+  sortOrder       Int      @default(0)
+  pricingRule     PricingRule @relation(fields: [pricingRuleId], references: [id], onDelete: Cascade)
+
+  @@index([pricingRuleId])
+  @@map("pricing_tiers")
+}
+
+model PricingProduct {
+  id             String    @id @default(uuid())
+  tenantId       String
+  fcCode         String?
+  name           String
+  costPerGram    Float     @default(0)
+  unit           String    @default("g")
+  category       String?
+  isActive       Boolean   @default(true)
+  lastSyncedAt   DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, fcCode])
+  @@index([tenantId])
+  @@index([tenantId, name])
+  @@map("pricing_products")
 }
