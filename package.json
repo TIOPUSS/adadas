@@ -18,7 +18,8 @@
     "db:studio": "cd backend && npx prisma studio"
   },
   "dependencies": {
-    "http-proxy": "^1.18.1"
+    "http-proxy": "^1.18.1",
+    "node-firebird": "^2.0.2"
   },
   "devDependencies": {
     "tsx": "^4.20.5"

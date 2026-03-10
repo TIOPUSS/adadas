@@ -1,4 +1,5 @@
 import axios from 'axios';
+import Firebird from 'node-firebird';
 import { prisma } from '../lib/prisma';
 import logger from '../lib/logger';
 
@@ -71,11 +72,12 @@ export interface FCertaConnectionTestResult {
   agentStatus?: any;
 }
 
-type FCMode = 'cloud' | 'agent';
+type FCMode = 'cloud' | 'agent' | 'firebird';
 
 class FCertaApiService {
   private getMode(config: any): FCMode {
     const m = config?.fcMode;
+    if (m === 'firebird') return 'firebird';
     return (m === 'cloud' || m === 'api') ? 'cloud' : 'agent';
   }
 
@@ -195,11 +197,68 @@ class FCertaApiService {
 
     const mode = this.getMode(config);
 
+    if (mode === 'firebird') {
+      return this.testFirebirdConnection(config);
+    }
+
     if (mode === 'agent') {
       return this.testAgentConnection(config);
     }
 
     return this.testCloudConnection(config, tenantId);
+  }
+
+  private async testFirebirdConnection(config: any): Promise<FCertaConnectionTestResult> {
+    if (!config.fcFirebirdHost || !config.fcFirebirdDatabase) {
+      return {
+        success: false,
+        message: 'Conexão Firebird não configurada. Configure host e caminho do banco.',
+        authenticated: false,
+        tenantValid: false,
+        mode: 'firebird',
+      };
+    }
+
+    const fbOpts = this.getFirebirdOptions(config);
+
+    try {
+      const rows = await this.firebirdQuery(fbOpts, 'SELECT FIRST 1 1 AS OK FROM RDB$DATABASE');
+      if (rows.length > 0) {
+        const tables = await this.firebirdQuery(fbOpts,
+          `SELECT COUNT(*) AS cnt FROM RDB$RELATIONS WHERE RDB$SYSTEM_FLAG = 0 AND RDB$VIEW_BLR IS NULL`);
+        const tableCount = tables[0]?.cnt || tables[0]?.CNT || 0;
+
+        return {
+          success: true,
+          message: `Firebird conectado! Host: ${config.fcFirebirdHost}:${config.fcFirebirdPort || 3050}, Banco: ${config.fcFirebirdDatabase}, ${tableCount} tabelas encontradas.`,
+          authenticated: true,
+          tenantValid: true,
+          mode: 'firebird',
+        };
+      }
+
+      return {
+        success: false,
+        message: 'Conexão Firebird estabelecida mas sem resposta válida.',
+        authenticated: false,
+        tenantValid: false,
+        mode: 'firebird',
+      };
+    } catch (error: any) {
+      const msg = error?.code === 'ECONNREFUSED'
+        ? `Firebird recusou conexão em ${config.fcFirebirdHost}:${config.fcFirebirdPort || 3050}. Verifique se o servidor está rodando.`
+        : error?.code === 'ECONNRESET'
+          ? `Conexão resetada por ${config.fcFirebirdHost}. Possível firewall ou IP não liberado.`
+          : `Erro Firebird: ${error.message}`;
+
+      return {
+        success: false,
+        message: msg,
+        authenticated: false,
+        tenantValid: false,
+        mode: 'firebird',
+      };
+    }
   }
 
   private async testAgentConnection(config: any): Promise<FCertaConnectionTestResult> {
@@ -585,6 +644,11 @@ class FCertaApiService {
 
     const mode = this.getMode(config);
 
+    if (mode === 'firebird') {
+      if (!config.fcFirebirdHost || !config.fcFirebirdDatabase) return [];
+      return this.listAllProductsViaFirebird(tenantId, config);
+    }
+
     if (mode === 'agent') {
       if (!config.fcAgentUrl) return [];
       return this.listAllProductsViaAgent(tenantId, config);
@@ -672,6 +736,224 @@ class FCertaApiService {
       estoque: p.Estoque != null ? p.Estoque : (p.estoque != null ? p.estoque : (p.Saldo != null ? p.Saldo : null)),
       categoria: p.Categoria || p.categoria || p.Grupo || p.grupo || null,
     };
+  }
+
+  private firebirdQuery(options: Firebird.Options, sql: string, params: any[] = []): Promise<any[]> {
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('Firebird connect timeout')), 15000);
+      Firebird.attach(options, (err: any, db: any) => {
+        clearTimeout(timeout);
+        if (err) return reject(err);
+        db.query(sql, params, (qErr: any, rows: any[]) => {
+          db.detach();
+          if (qErr) return reject(qErr);
+          resolve(rows || []);
+        });
+      });
+    });
+  }
+
+  private getFirebirdOptions(config: any): Firebird.Options {
+    return {
+      host: config.fcFirebirdHost || 'localhost',
+      port: parseInt(config.fcFirebirdPort || '3050', 10),
+      database: config.fcFirebirdDatabase || '',
+      user: config.fcFirebirdUser || 'SYSDBA',
+      password: config.fcFirebirdPassword || 'masterkey',
+      charset: 'WIN1252',
+      lowercase_keys: true,
+      pageSize: 4096,
+    } as Firebird.Options;
+  }
+
+  private findColumn(columns: string[], ...candidates: string[]): string | null {
+    for (const c of candidates) {
+      const found = columns.find(col => col.toUpperCase() === c.toUpperCase());
+      if (found) return found;
+    }
+    return null;
+  }
+
+  private async listAllProductsViaFirebird(tenantId: string, config: any): Promise<any[]> {
+    const fbOpts = this.getFirebirdOptions(config);
+    fcLogger.info({ tenantId, host: fbOpts.host, database: fbOpts.database }, 'listAllProducts firebird starting');
+
+    const PRODUCT_TABLES = [
+      'INSUMO', 'INSUMOS', 'TB_INSUMO',
+      'ATIVO', 'ATIVOS',
+      'MATERIA_PRIMA', 'MATERIAS_PRIMAS',
+      'PRODUTO', 'PRODUTOS', 'TB_PRODUTO', 'TB_PRODUTOS',
+      'FORMULA', 'FORMULAS', 'ITEM', 'ITENS',
+    ];
+
+    let table: string | null = null;
+    let columns: string[] = [];
+
+    for (const candidate of PRODUCT_TABLES) {
+      try {
+        const cols = await this.firebirdQuery(fbOpts,
+          `SELECT TRIM(rf.RDB$FIELD_NAME) AS col_name
+           FROM RDB$RELATION_FIELDS rf
+           WHERE rf.RDB$RELATION_NAME = ?
+           ORDER BY rf.RDB$FIELD_POSITION`, [candidate]);
+        if (cols.length > 0) {
+          table = candidate;
+          columns = cols.map((c: any) => (c.col_name || c.COL_NAME || '').toString().trim());
+          fcLogger.info({ tenantId, table, columnCount: columns.length }, 'Firebird product table discovered');
+          break;
+        }
+      } catch { continue; }
+    }
+
+    if (!table) {
+      fcLogger.warn({ tenantId }, 'No product table found in Firebird DB');
+      return [];
+    }
+
+    const nameCol = this.findColumn(columns, 'DESCRICAO', 'NOME', 'NOME_PRODUTO', 'DS_PRODUTO', 'DS_INSUMO', 'PRODUTO', 'INSUMO', 'DESCRIPTION', 'NAME', 'NOME_ATIVO', 'DS_ATIVO');
+    const codeCol = this.findColumn(columns, 'CODIGO', 'COD_PRODUTO', 'COD_INSUMO', 'ID', 'CODIGO_PRODUTO', 'COD', 'CODE', 'COD_ATIVO');
+    const priceCol = this.findColumn(columns, 'PRECO_CUSTO', 'VL_CUSTO', 'CUSTO', 'PRECO', 'VALOR', 'PRECO_VENDA', 'VL_VENDA', 'PRICE', 'VALOR_VENDA', 'PRECO_UNITARIO', 'VL_UNITARIO');
+    const unitCol = this.findColumn(columns, 'UNIDADE', 'UN', 'UND', 'UNID', 'UNIT', 'UNID_MEDIDA', 'UNIDADE_MEDIDA');
+    const categoryCol = this.findColumn(columns, 'GRUPO', 'CATEGORIA', 'TIPO', 'CATEGORY', 'DS_GRUPO', 'CLASSE', 'DS_CLASSE');
+    const activeCol = this.findColumn(columns, 'ATIVO', 'SITUACAO', 'STATUS', 'ACTIVE', 'FL_ATIVO', 'IN_ATIVO');
+    const stockCol = this.findColumn(columns, 'ESTOQUE', 'SALDO', 'QTD_ESTOQUE', 'QUANTIDADE', 'STOCK', 'SALDO_ESTOQUE');
+
+    if (!nameCol) {
+      fcLogger.warn({ tenantId, columns }, 'No name column found in product table');
+      return [];
+    }
+
+    const selectParts: string[] = [];
+    if (codeCol) selectParts.push(`"${codeCol}"`);
+    else selectParts.push('NULL');
+    selectParts.push(`"${nameCol}"`);
+    if (priceCol) selectParts.push(`"${priceCol}"`);
+    else selectParts.push('NULL');
+    if (unitCol) selectParts.push(`"${unitCol}"`);
+    else selectParts.push('NULL');
+    if (categoryCol) selectParts.push(`"${categoryCol}"`);
+    else selectParts.push('NULL');
+    if (stockCol) selectParts.push(`"${stockCol}"`);
+    else selectParts.push('NULL');
+
+    let whereClause = '1=1';
+    if (activeCol) {
+      whereClause = `("${activeCol}" = 1 OR "${activeCol}" = 'S' OR "${activeCol}" = 'A' OR "${activeCol}" = 'ATIVO')`;
+    }
+
+    const batchSize = 500;
+    const allProducts: any[] = [];
+    let offset = 0;
+    let hasMore = true;
+
+    while (hasMore) {
+      try {
+        const sql = `SELECT FIRST ${batchSize} SKIP ${offset} ${selectParts.join(', ')} FROM "${table}" WHERE ${whereClause} ORDER BY "${nameCol}"`;
+        const rows = await this.firebirdQuery(fbOpts, sql);
+
+        for (const row of rows) {
+          const values = Object.values(row);
+          const codigo = values[0] ? String(values[0]).trim() : null;
+          const descricao = values[1] ? String(values[1]).trim() : '';
+          const preco = values[2] ? Number(values[2]) || 0 : 0;
+          const unidade = values[3] ? String(values[3]).trim() : 'g';
+          const categoria = values[4] ? String(values[4]).trim() : null;
+          const estoque = values[5] != null ? Number(values[5]) : null;
+
+          allProducts.push({ codigo, descricao, preco, unidade, categoria, estoque });
+        }
+
+        hasMore = rows.length === batchSize;
+        offset += batchSize;
+        fcLogger.debug({ tenantId, batch: offset, total: allProducts.length }, 'Firebird batch fetched');
+      } catch (error: any) {
+        fcLogger.error({ tenantId, error: error.message, offset }, 'Firebird batch query failed');
+        hasMore = false;
+      }
+    }
+
+    fcLogger.info({ tenantId, totalFound: allProducts.length, table, columns: { nameCol, codeCol, priceCol, unitCol, stockCol } }, 'listAllProducts firebird completed');
+    return allProducts;
+  }
+
+  async getFirebirdSchema(tenantId: string): Promise<{ tables: number; schema: Record<string, any[]> } | null> {
+    const config = await prisma.commercialConfig.findUnique({ where: { tenantId } });
+    if (!config?.fcFirebirdHost || !config?.fcFirebirdDatabase) return null;
+
+    const fbOpts = this.getFirebirdOptions(config);
+
+    try {
+      const tables = await this.firebirdQuery(fbOpts,
+        `SELECT TRIM(RDB$RELATION_NAME) AS table_name
+         FROM RDB$RELATIONS
+         WHERE RDB$SYSTEM_FLAG = 0 AND RDB$VIEW_BLR IS NULL
+         ORDER BY RDB$RELATION_NAME`);
+
+      const schema: Record<string, any[]> = {};
+      for (const t of tables) {
+        const tableName = (t.table_name || t.TABLE_NAME || '').toString().trim();
+        if (!tableName) continue;
+
+        const cols = await this.firebirdQuery(fbOpts,
+          `SELECT
+             TRIM(rf.RDB$FIELD_NAME) AS column_name,
+             CASE f.RDB$FIELD_TYPE
+               WHEN 7 THEN 'SMALLINT' WHEN 8 THEN 'INTEGER' WHEN 10 THEN 'FLOAT'
+               WHEN 12 THEN 'DATE' WHEN 13 THEN 'TIME' WHEN 14 THEN 'CHAR'
+               WHEN 16 THEN 'BIGINT' WHEN 27 THEN 'DOUBLE PRECISION'
+               WHEN 35 THEN 'TIMESTAMP' WHEN 37 THEN 'VARCHAR' WHEN 261 THEN 'BLOB'
+               ELSE 'OTHER'
+             END AS field_type,
+             f.RDB$FIELD_LENGTH AS field_length,
+             rf.RDB$NULL_FLAG AS not_null
+           FROM RDB$RELATION_FIELDS rf
+           JOIN RDB$FIELDS f ON rf.RDB$FIELD_SOURCE = f.RDB$FIELD_NAME
+           WHERE rf.RDB$RELATION_NAME = ?
+           ORDER BY rf.RDB$FIELD_POSITION`, [tableName]);
+
+        schema[tableName] = cols.map((c: any) => ({
+          name: (c.column_name || c.COLUMN_NAME || '').toString().trim(),
+          type: (c.field_type || c.FIELD_TYPE || '').toString().trim(),
+          length: c.field_length || c.FIELD_LENGTH,
+          notNull: (c.not_null || c.NOT_NULL) === 1,
+        }));
+      }
+
+      return { tables: Object.keys(schema).length, schema };
+    } catch (error: any) {
+      fcLogger.error({ tenantId, error: error.message }, 'getFirebirdSchema failed');
+      return null;
+    }
+  }
+
+  async getFirebirdTableData(tenantId: string, tableName: string, limit = 100): Promise<{ table: string; columns: string[]; rows: any[]; total: number } | null> {
+    const config = await prisma.commercialConfig.findUnique({ where: { tenantId } });
+    if (!config?.fcFirebirdHost || !config?.fcFirebirdDatabase) return null;
+
+    const fbOpts = this.getFirebirdOptions(config);
+    const safeTable = tableName.replace(/[^A-Z0-9_]/gi, '').toUpperCase();
+
+    try {
+      const cols = await this.firebirdQuery(fbOpts,
+        `SELECT TRIM(rf.RDB$FIELD_NAME) AS col_name
+         FROM RDB$RELATION_FIELDS rf
+         WHERE rf.RDB$RELATION_NAME = ?
+         ORDER BY rf.RDB$FIELD_POSITION`, [safeTable]);
+
+      if (cols.length === 0) return null;
+
+      const columns = cols.map((c: any) => (c.col_name || c.COL_NAME || '').toString().trim());
+
+      const countResult = await this.firebirdQuery(fbOpts, `SELECT COUNT(*) AS cnt FROM "${safeTable}"`);
+      const total = countResult[0]?.cnt || countResult[0]?.CNT || 0;
+
+      const rows = await this.firebirdQuery(fbOpts, `SELECT FIRST ${Math.min(limit, 500)} * FROM "${safeTable}"`);
+
+      return { table: safeTable, columns, rows, total };
+    } catch (error: any) {
+      fcLogger.error({ tenantId, table: safeTable, error: error.message }, 'getFirebirdTableData failed');
+      return null;
+    }
   }
 
   private async listAllProductsViaAgent(tenantId: string, config: any): Promise<any[]> {

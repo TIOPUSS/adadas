@@ -224,7 +224,10 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Integração com Formula Certa não está habilitada. Ative em Fluxo Comercial → Configurações.' });
     }
 
-    const mode = config.fcMode === 'cloud' ? 'cloud' : (config.fcMode === 'api' ? 'cloud' : 'agent');
+    const mode = config.fcMode === 'firebird' ? 'firebird' : (config.fcMode === 'cloud' ? 'cloud' : (config.fcMode === 'api' ? 'cloud' : 'agent'));
+    if (mode === 'firebird' && (!config.fcFirebirdHost || !config.fcFirebirdDatabase)) {
+      return res.status(400).json({ error: 'Conexão Firebird não configurada. Configure host e banco em Fluxo Comercial → Configurações.' });
+    }
     if (mode === 'agent' && !config.fcAgentUrl) {
       return res.status(400).json({ error: 'FC Agent não configurado. Configure a URL do agente em Fluxo Comercial → Configurações.' });
     }
@@ -401,6 +404,35 @@ router.get('/stats', async (req: AuthRequest, res: Response) => {
       } : null,
     });
   } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/firebird/schema', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || !['ADMIN', 'SUPER'].includes(user.role)) return res.status(403).json({ error: 'Admin only' });
+
+  try {
+    const result = await fcertaApiService.getFirebirdSchema(user.tenantId);
+    if (!result) return res.status(400).json({ error: 'Conexão Firebird não configurada ou inacessível' });
+    res.json(result);
+  } catch (error: any) {
+    pricingLogger.error({ error: error.message }, 'Firebird schema fetch failed');
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/firebird/table/:name', async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user || !['ADMIN', 'SUPER'].includes(user.role)) return res.status(403).json({ error: 'Admin only' });
+
+  const limit = parseInt(req.query.limit as string) || 100;
+  try {
+    const result = await fcertaApiService.getFirebirdTableData(user.tenantId, req.params.name, limit);
+    if (!result) return res.status(404).json({ error: `Tabela "${req.params.name}" não encontrada` });
+    res.json(result);
+  } catch (error: any) {
+    pricingLogger.error({ table: req.params.name, error: error.message }, 'Firebird table data fetch failed');
     res.status(500).json({ error: error.message });
   }
 });

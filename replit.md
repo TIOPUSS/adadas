@@ -152,7 +152,16 @@ O NGINX deve apontar `proxy_pass http://127.0.0.1:8080;` para o proxy.
   - Sync automático cria regra padrão com 8 faixas se nenhuma existir
   - Simulador de orçamento com breakdown completo (ingredientes, fator, MO, cápsulas, excipiente, embalagem, CMV)
   - Integrado ao fluxo comercial como fallback quando FC Agent offline
-  - Modelos: PricingRule (+ capsuleCost, excipientPercent, packagingCost), PricingTier, PricingProduct
+  - Modelos: PricingRule (+ capsuleCost, excipientPercent, packagingCost), PricingTier, PricingProduct (+ stockGrams)
+  - **3 modos de conexão FC**: `agent` (FC Agent local), `cloud` (API Fagron Tech), `firebird` (Firebird direto)
+  - Modo Firebird: conexão direta ao banco Interbase/Firebird do Formula Certa (auto-discovery de tabelas/colunas)
+  - Exploração de schema Firebird: `GET /api/pricing/firebird/schema` e `GET /api/pricing/firebird/table/:name`
+  - Coluna de estoque (stockGrams) com indicador visual (vermelho/amarelo/verde)
+- **FC Agent** (`backend/public/dl/install-fc.ps1`):
+  - Agent Node.js instalável via PowerShell na VPS do cliente (v1.1.0)
+  - Auto-discovery de tabelas Firebird (INSUMO, PRODUTO, MATERIA_PRIMA, etc.)
+  - Endpoints: health, schema, products (search + list-all + batch-pricing), orders, tables (explorar qualquer tabela)
+  - Conexão via variáveis de ambiente (FIREBIRD_HOST, PORT, DATABASE, USER, PASSWORD)
 - Dashboard SuperAdmin com métricas de conversas integradas
 - **SuperAdmin UI redesenhada** (glass sidebar com ícones + tooltips portal, shell flex com sidebar à esquerda + conteúdo à direita, mobile bottom nav + drawer, tema dark/light via CSS variables)
 - SuperAdmin: Gerenciamento de chaves de IA por empresa (`/superadmin/api-keys`)

@@ -608,6 +608,11 @@ model CommercialConfig {
   fcApiTokenExpiry        DateTime?
   fcAgentUrl              String   @default("")
   fcAgentApiKey           String   @default("")
+  fcFirebirdHost          String   @default("")
+  fcFirebirdPort          Int      @default(3050)
+  fcFirebirdDatabase      String   @default("")
+  fcFirebirdUser          String   @default("")
+  fcFirebirdPassword      String   @default("")
   fcSyncInterval          Int      @default(5)
   fcAutoSyncOrders        Boolean  @default(true)
   fcStatusMapping         String   @default("{}")
