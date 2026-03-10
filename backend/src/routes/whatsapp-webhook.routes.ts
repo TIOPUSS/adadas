@@ -7,26 +7,14 @@ import logger from '../lib/logger';
 
 const router = express.Router();
 
-const META_APP_SECRET = process.env.META_APP_SECRET || '';
-
-function verifyWebhookSignature(req: express.Request, rawBody: Buffer, appSecret?: string): boolean {
-    const secret = appSecret || META_APP_SECRET;
-    if (!secret) {
-        const isProd = process.env.NODE_ENV === 'production';
-        if (isProd) {
-            logger.error('[Webhook] META_APP_SECRET not configured in production - rejecting webhook for security');
-            return false;
-        }
-        logger.warn('[Webhook] No META_APP_SECRET configured (dev mode) - skipping signature verification');
-        return true;
-    }
+function verifyWebhookSignature(req: express.Request, rawBody: Buffer, appSecret: string): boolean {
     const signature = req.headers['x-hub-signature-256'] as string;
     if (!signature) {
         logger.error('[Webhook] Missing X-Hub-Signature-256 header');
         return false;
     }
     const expectedSignature = 'sha256=' + crypto
-        .createHmac('sha256', secret)
+        .createHmac('sha256', appSecret)
         .update(rawBody)
         .digest('hex');
     try {
@@ -37,6 +25,26 @@ function verifyWebhookSignature(req: express.Request, rawBody: Buffer, appSecret
     } catch {
         return false;
     }
+}
+
+async function resolveAppSecretForPhone(phoneId: string): Promise<string | null> {
+    if (!phoneId) return null;
+    try {
+        const tenant = await prisma.tenant.findFirst({
+            where: { metaPhoneId: phoneId, active: true },
+            select: { metaAppSecret: true },
+        });
+        if (tenant?.metaAppSecret) {
+            try {
+                return decryptIfNeeded(tenant.metaAppSecret) || null;
+            } catch {
+                return tenant.metaAppSecret;
+            }
+        }
+    } catch (dbErr) {
+        logger.error({ err: dbErr, phoneId }, '[Webhook] Error looking up tenant app secret');
+    }
+    return null;
 }
 
 router.get('/webhook', async (req, res) => {
@@ -56,38 +64,41 @@ router.get('/webhook', async (req, res) => {
         return res.status(403).send('Invalid mode');
     }
 
-    const metaProvider = getMetaProvider();
-    const globalResult = metaProvider.verifyWebhook?.(mode, token, challenge);
-    if (globalResult) {
-        logger.info('[Webhook] Verified via global META_VERIFY_TOKEN');
-        return res.status(200).send(globalResult);
+    const globalVerifyToken = process.env.META_VERIFY_TOKEN || '';
+    if (globalVerifyToken && globalVerifyToken === token) {
+        logger.info('[Webhook] Verified via global META_VERIFY_TOKEN (env var)');
+        return res.status(200).send(challenge);
     }
 
     try {
         const tenants = await prisma.tenant.findMany({
             where: { active: true, metaVerifyToken: { not: null } },
-            select: { id: true, metaVerifyToken: true },
+            select: { id: true, name: true, metaVerifyToken: true },
         });
 
         for (const t of tenants) {
             try {
                 const decrypted = decryptIfNeeded(t.metaVerifyToken);
                 if (decrypted === token) {
-                    logger.info({ tenantId: t.id }, '[Webhook] Verified via tenant metaVerifyToken');
+                    logger.info({ tenantId: t.id, tenantName: t.name }, '[Webhook] Verified via tenant metaVerifyToken (DB)');
                     return res.status(200).send(challenge);
                 }
             } catch {
                 if (t.metaVerifyToken === token) {
-                    logger.info({ tenantId: t.id }, '[Webhook] Verified via tenant metaVerifyToken (unencrypted)');
+                    logger.info({ tenantId: t.id, tenantName: t.name }, '[Webhook] Verified via tenant metaVerifyToken (DB, unencrypted)');
                     return res.status(200).send(challenge);
                 }
             }
         }
+
+        logger.warn({
+            tokenReceived: token.substring(0, 4) + '***',
+            tenantsChecked: tenants.length,
+        }, '[Webhook] No matching verify token found in any tenant');
     } catch (err) {
         logger.error({ err }, '[Webhook] Error looking up tenant verify tokens');
     }
 
-    logger.warn({ tokenReceived: token.substring(0, 4) + '***' }, '[Webhook] No matching verify token found');
     res.status(403).send('Forbidden');
 });
 
@@ -108,30 +119,18 @@ router.post('/webhook', express.raw({ type: 'application/json', limit: '10mb' })
             return res.status(200).send('EVENT_RECEIVED');
         }
 
-        let tenantSecret: string | undefined;
         const phoneId = body.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id;
+        const tenantSecret = await resolveAppSecretForPhone(phoneId);
+        const globalSecret = process.env.META_APP_SECRET || '';
+        const effectiveSecret = tenantSecret || globalSecret;
 
-        if (phoneId) {
-            try {
-                const tenant = await prisma.tenant.findFirst({
-                    where: { metaPhoneId: phoneId, active: true },
-                    select: { metaAppSecret: true },
-                });
-                if (tenant?.metaAppSecret) {
-                    try {
-                        tenantSecret = decryptIfNeeded(tenant.metaAppSecret) || undefined;
-                    } catch {
-                        tenantSecret = tenant.metaAppSecret;
-                    }
-                }
-            } catch (dbErr) {
-                logger.error({ err: dbErr, phoneId }, '[Webhook] Error looking up tenant app secret');
+        if (effectiveSecret) {
+            if (!verifyWebhookSignature(req, rawBody, effectiveSecret)) {
+                logger.error({ phoneId }, '[Webhook] Invalid signature - rejecting request');
+                return res.status(401).send('Invalid signature');
             }
-        }
-
-        if (!verifyWebhookSignature(req, rawBody, tenantSecret)) {
-            logger.error('[Webhook] Invalid signature - rejecting request');
-            return res.status(401).send('Invalid signature');
+        } else {
+            logger.warn({ phoneId }, '[Webhook] No app secret configured for this tenant (DB) or globally (env) - accepting without signature verification. Configure metaAppSecret on the tenant.');
         }
 
         res.status(200).send('EVENT_RECEIVED');

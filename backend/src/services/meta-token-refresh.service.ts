@@ -67,13 +67,8 @@ async function exchangeToken(currentToken: string, appId: string, appSecret: str
 export async function refreshAllTenantTokens(io?: Server): Promise<void> {
   refreshLogger.info('Iniciando verificação de tokens Meta de todos os tenants');
 
-  const appId = process.env.META_APP_ID || '';
-  const appSecret = process.env.META_APP_SECRET || '';
-
-  if (!appId || !appSecret) {
-    refreshLogger.warn('META_APP_ID ou META_APP_SECRET não configurados — refresh de tokens desabilitado');
-    return;
-  }
+  const globalAppId = process.env.META_APP_ID || '';
+  const globalAppSecret = process.env.META_APP_SECRET || '';
 
   const tenants = await prisma.tenant.findMany({
     where: {
@@ -86,6 +81,7 @@ export async function refreshAllTenantTokens(io?: Server): Promise<void> {
       name: true,
       metaAccessToken: true,
       metaAppSecret: true,
+      metaAppId: true,
     },
   });
 
@@ -93,7 +89,15 @@ export async function refreshAllTenantTokens(io?: Server): Promise<void> {
 
   for (const tenant of tenants) {
     try {
-      await processTenantToken(tenant, appId, appSecret, io);
+      const effectiveAppId = (tenant.metaAppId ? decryptIfNeeded(tenant.metaAppId) : null) || globalAppId;
+      const effectiveAppSecret = (tenant.metaAppSecret ? decryptIfNeeded(tenant.metaAppSecret) : null) || globalAppSecret;
+
+      if (!effectiveAppId || !effectiveAppSecret) {
+        refreshLogger.warn({ tenantId: tenant.id, tenantName: tenant.name }, 'Tenant sem metaAppId/metaAppSecret configurados — refresh de token ignorado');
+        continue;
+      }
+
+      await processTenantToken(tenant, effectiveAppId, effectiveAppSecret, io);
     } catch (err: any) {
       refreshLogger.error({ tenantId: tenant.id, tenantName: tenant.name, error: err.message }, 'Erro ao processar token do tenant');
     }
@@ -103,9 +107,9 @@ export async function refreshAllTenantTokens(io?: Server): Promise<void> {
 }
 
 async function processTenantToken(
-  tenant: { id: string; name: string; metaAccessToken: string | null; metaAppSecret: string | null },
-  globalAppId: string,
-  globalAppSecret: string,
+  tenant: { id: string; name: string; metaAccessToken: string | null; metaAppSecret: string | null; metaAppId?: string | null },
+  appId: string,
+  appSecret: string,
   io?: Server,
 ): Promise<void> {
   const token = decryptIfNeeded(tenant.metaAccessToken);
@@ -114,9 +118,7 @@ async function processTenantToken(
     return;
   }
 
-  const effectiveAppSecret = tenant.metaAppSecret || globalAppSecret;
-
-  const debug = await debugToken(token, globalAppId, effectiveAppSecret);
+  const debug = await debugToken(token, appId, appSecret);
 
   if (debug.neverExpires) {
     refreshLogger.info({ tenantId: tenant.id, tenantName: tenant.name }, 'Token permanente (System User) — sem necessidade de renovação');
@@ -145,7 +147,7 @@ async function processTenantToken(
 
   if (debug.daysRemaining <= RENEW_THRESHOLD_DAYS) {
     try {
-      const { newToken, expiresIn } = await exchangeToken(token, globalAppId, effectiveAppSecret);
+      const { newToken, expiresIn } = await exchangeToken(token, appId, appSecret);
       const encryptedToken = encrypt(newToken);
 
       await prisma.tenant.update({

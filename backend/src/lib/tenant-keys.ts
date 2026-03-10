@@ -10,6 +10,7 @@ export interface TenantApiKeys {
     metaWabaId: string | null;
     metaVerifyToken: string | null;
     metaAppSecret: string | null;
+    metaAppId: string | null;
 }
 
 export async function getTenantApiKeys(tenantId: string): Promise<TenantApiKeys> {
@@ -24,6 +25,7 @@ export async function getTenantApiKeys(tenantId: string): Promise<TenantApiKeys>
             metaWabaId: true,
             metaVerifyToken: true,
             metaAppSecret: true,
+            metaAppId: true,
         },
     });
 
@@ -31,7 +33,7 @@ export async function getTenantApiKeys(tenantId: string): Promise<TenantApiKeys>
         return {
             googleApiKey: null, openaiApiKey: null, groqApiKey: null,
             metaAccessToken: null, metaPhoneId: null, metaWabaId: null,
-            metaVerifyToken: null, metaAppSecret: null,
+            metaVerifyToken: null, metaAppSecret: null, metaAppId: null,
         };
     }
 
@@ -44,6 +46,7 @@ export async function getTenantApiKeys(tenantId: string): Promise<TenantApiKeys>
         metaWabaId: tenant.metaWabaId,
         metaVerifyToken: decryptIfNeeded(tenant.metaVerifyToken),
         metaAppSecret: decryptIfNeeded(tenant.metaAppSecret),
+        metaAppId: decryptIfNeeded(tenant.metaAppId),
     };
 }
 

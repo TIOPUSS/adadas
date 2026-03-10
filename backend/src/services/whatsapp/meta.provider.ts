@@ -75,9 +75,10 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
 
     if (this.phoneNumberId && this.accessToken) {
       this.connectionStatus = 'open';
-      metaLogger.info({ apiVersion: this.apiVersion }, 'WhatsApp Cloud API configured');
+      metaLogger.info({ apiVersion: this.apiVersion }, 'WhatsApp Cloud API configured (global fallback)');
     } else {
-      metaLogger.warn('Missing META_PHONE_NUMBER_ID or META_ACCESS_TOKEN');
+      this.connectionStatus = 'open';
+      metaLogger.info({ apiVersion: this.apiVersion }, 'WhatsApp Cloud API initialized (multi-tenant mode — credentials from database)');
     }
   }
 

@@ -25,6 +25,7 @@ model Tenant {
   metaWabaId       String?
   metaVerifyToken  String?
   metaAppSecret    String?
+  metaAppId        String?
   whatsappProvider String          @default("meta")
   groqApiKey       String?
   googleApiKey     String?

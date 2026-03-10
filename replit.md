@@ -43,11 +43,13 @@ Env vars obrigatórias na VPS:
 - `ALLOWED_ORIGINS` — ex: `https://seudominio.com`
 - `FRONTEND_URL` — ex: `https://seudominio.com`
 
-Meta WhatsApp (se usar):
-- `META_VERIFY_TOKEN` — token de verificação configurado no painel da Meta
-- `META_APP_SECRET` — para validação de assinatura dos webhooks
-- `META_ACCESS_TOKEN` — token de acesso global (fallback)
-- `META_PHONE_NUMBER_ID` — ID do número (fallback)
+Meta WhatsApp (opcional — fallback global, cada tenant configura suas próprias chaves no painel):
+- `META_VERIFY_TOKEN` — fallback global se nenhum tenant tiver verify token
+- `META_APP_SECRET` — fallback global para assinatura de webhooks
+- `META_ACCESS_TOKEN` — fallback global para API
+- `META_PHONE_NUMBER_ID` — fallback global
+- `META_APP_ID` — usado para debug/exchange de tokens (fallback global)
+- **IMPORTANTE**: Em produção multi-tenant, essas env vars são opcionais. Cada tenant tem seus próprios campos criptografados no banco (metaAccessToken, metaPhoneId, metaWabaId, metaVerifyToken, metaAppSecret, metaAppId)
 
 **Arquitetura de rede (idêntica no Replit e VPS):**
 ```
@@ -142,7 +144,8 @@ O NGINX deve apontar `proxy_pass http://127.0.0.1:8080;` para o proxy.
 - Dashboard SuperAdmin com métricas de conversas integradas
 - SuperAdmin: Gerenciamento de chaves de IA por empresa (`/superadmin/api-keys`)
   - Criptografia AES-256-GCM via ENCRYPTION_KEY
-  - Campos criptografados: googleApiKey, openaiApiKey, groqApiKey, metaAccessToken, metaVerifyToken, metaAppSecret
+  - Campos criptografados: googleApiKey, openaiApiKey, groqApiKey, metaAccessToken, metaVerifyToken, metaAppSecret, metaAppId
+  - Sistema 100% multi-tenant: TODAS as chaves Meta (Access Token, Phone ID, WABA ID, Verify Token, App Secret, App ID) ficam no banco, criptografadas por tenant
   - Testes de conexão direto na página (Google, OpenAI, Groq)
 - SuperAdmin: Saúde do Sistema (`/superadmin/system`)
   - Monitoramento em tempo real: banco de dados, fila de mensagens, memória, armazenamento

@@ -207,6 +207,7 @@ export const tenantSettingsSchema = z.object({
     metaWabaId: z.string().max(50).optional(),
     metaVerifyToken: z.string().optional(),
     metaAppSecret: z.string().optional(),
+    metaAppId: z.string().optional(),
   }).optional(),
   payment: z.object({
     provider: z.enum(['manual', 'mercadopago', 'asaas']).optional(),

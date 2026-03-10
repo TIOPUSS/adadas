@@ -16,7 +16,7 @@ router.get('/status', async (req: AuthRequest, res) => {
 
         const tenant = await prisma.tenant.findUnique({
             where: { id: req.user.tenantId },
-            select: { metaAccessToken: true, metaPhoneId: true, metaWabaId: true, metaAppSecret: true },
+            select: { metaAccessToken: true, metaPhoneId: true, metaWabaId: true, metaAppSecret: true, metaAppId: true },
         });
 
         if (!tenant?.metaAccessToken) {
@@ -43,8 +43,8 @@ router.get('/status', async (req: AuthRequest, res) => {
 
         const hasPhoneId = !!tenant.metaPhoneId;
 
-        const appId = process.env.META_APP_ID || '';
-        const appSecret = tenant.metaAppSecret || process.env.META_APP_SECRET || '';
+        const appId = (tenant.metaAppId ? decryptIfNeeded(tenant.metaAppId) : null) || process.env.META_APP_ID || '';
+        const appSecret = (tenant.metaAppSecret ? decryptIfNeeded(tenant.metaAppSecret) : null) || process.env.META_APP_SECRET || '';
 
         if (!appId || !appSecret) {
             try {
@@ -123,7 +123,7 @@ router.post('/exchange', async (req: AuthRequest, res) => {
 
         const tenant = await prisma.tenant.findUnique({
             where: { id: req.user.tenantId },
-            select: { metaAccessToken: true, metaAppSecret: true },
+            select: { metaAccessToken: true, metaAppSecret: true, metaAppId: true },
         });
 
         if (!tenant?.metaAccessToken) {
@@ -135,12 +135,12 @@ router.post('/exchange', async (req: AuthRequest, res) => {
             return res.status(400).json({ error: 'Token não pôde ser decriptado' });
         }
 
-        const appId = process.env.META_APP_ID || '';
-        const appSecret = tenant.metaAppSecret || process.env.META_APP_SECRET || '';
+        const appId = (tenant.metaAppId ? decryptIfNeeded(tenant.metaAppId) : null) || process.env.META_APP_ID || '';
+        const appSecret = (tenant.metaAppSecret ? decryptIfNeeded(tenant.metaAppSecret) : null) || process.env.META_APP_SECRET || '';
 
         if (!appId || !appSecret) {
             return res.status(400).json({
-                error: 'META_APP_ID e META_APP_SECRET são necessários para trocar o token. Configure nas variáveis de ambiente.',
+                error: 'App ID e App Secret são necessários para trocar o token. Configure no painel da empresa (Chaves IA > Meta).',
             });
         }
 

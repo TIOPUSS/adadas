@@ -153,7 +153,7 @@ router.get('/settings', async (req: AuthRequest, res) => {
                 googleApiKey: true, openaiApiKey: true, groqApiKey: true,
                 llmProvider: true, llmFallback: true,
                 metaAccessToken: true, metaPhoneId: true, metaWabaId: true,
-                metaVerifyToken: true, metaAppSecret: true, whatsappProvider: true,
+                metaVerifyToken: true, metaAppSecret: true, metaAppId: true, whatsappProvider: true,
                 timezone: true,
             },
         });
@@ -183,9 +183,11 @@ router.get('/settings', async (req: AuthRequest, res) => {
                 metaWabaId: tenant?.metaWabaId || '',
                 metaVerifyToken: maskKey(tenant?.metaVerifyToken),
                 metaAppSecret: maskKey(tenant?.metaAppSecret),
+                metaAppId: maskKey(tenant?.metaAppId),
                 hasAccessToken: hasKey(tenant?.metaAccessToken),
                 hasAppSecret: hasKey(tenant?.metaAppSecret),
                 hasVerifyToken: hasKey(tenant?.metaVerifyToken),
+                hasAppId: hasKey(tenant?.metaAppId),
             },
             payment: {
                 provider: commercialConfig?.paymentGatewayProvider || 'manual',
@@ -241,6 +243,8 @@ router.put('/settings', validate({ body: tenantSettingsSchema }), async (req: Au
             if (verifyToken !== undefined) waData.metaVerifyToken = verifyToken;
             const appSecret = encryptIfNew(whatsapp.metaAppSecret, 'metaAppSecret');
             if (appSecret !== undefined) waData.metaAppSecret = appSecret;
+            const appId = encryptIfNew(whatsapp.metaAppId, 'metaAppId');
+            if (appId !== undefined) waData.metaAppId = appId;
 
             if (Object.keys(waData).length > 0) {
                 await prisma.tenant.update({
@@ -283,7 +287,7 @@ router.put('/settings', validate({ body: tenantSettingsSchema }), async (req: Au
                 googleApiKey: true, openaiApiKey: true, groqApiKey: true,
                 llmProvider: true, llmFallback: true,
                 metaAccessToken: true, metaPhoneId: true, metaWabaId: true,
-                metaVerifyToken: true, metaAppSecret: true, whatsappProvider: true,
+                metaVerifyToken: true, metaAppSecret: true, metaAppId: true, whatsappProvider: true,
                 timezone: true,
             },
         });
@@ -314,9 +318,11 @@ router.put('/settings', validate({ body: tenantSettingsSchema }), async (req: Au
                 metaWabaId: updatedTenant?.metaWabaId || '',
                 metaVerifyToken: maskKey(updatedTenant?.metaVerifyToken),
                 metaAppSecret: maskKey(updatedTenant?.metaAppSecret),
+                metaAppId: maskKey(updatedTenant?.metaAppId),
                 hasAccessToken: hasKey(updatedTenant?.metaAccessToken),
                 hasAppSecret: hasKey(updatedTenant?.metaAppSecret),
                 hasVerifyToken: hasKey(updatedTenant?.metaVerifyToken),
+                hasAppId: hasKey(updatedTenant?.metaAppId),
             },
             payment: {
                 provider: updatedCommercial?.paymentGatewayProvider || 'manual',

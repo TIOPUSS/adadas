@@ -655,7 +655,7 @@ router.get('/tenants/:id/keys', async (req: SuperAdminRequest, res: Response) =>
                 googleApiKey: true, openaiApiKey: true, groqApiKey: true,
                 llmProvider: true, llmFallback: true,
                 metaAccessToken: true, metaPhoneId: true, metaWabaId: true,
-                metaVerifyToken: true, metaAppSecret: true, whatsappProvider: true,
+                metaVerifyToken: true, metaAppSecret: true, metaAppId: true, whatsappProvider: true,
             },
         });
         if (!tenant) return res.status(404).json({ error: 'Empresa não encontrada' });
@@ -687,9 +687,11 @@ router.get('/tenants/:id/keys', async (req: SuperAdminRequest, res: Response) =>
                 metaWabaId: tenant.metaWabaId || '',
                 metaVerifyToken: sasMaskKey(tenant.metaVerifyToken),
                 metaAppSecret: sasMaskKey(tenant.metaAppSecret),
+                metaAppId: sasMaskKey(tenant.metaAppId),
                 hasAccessToken: sasHasKey(tenant.metaAccessToken),
                 hasAppSecret: sasHasKey(tenant.metaAppSecret),
                 hasVerifyToken: sasHasKey(tenant.metaVerifyToken),
+                hasAppId: sasHasKey(tenant.metaAppId),
             },
             payment: {
                 provider: cc?.paymentGatewayProvider || 'manual',
@@ -738,6 +740,8 @@ router.put('/tenants/:id/keys', async (req: SuperAdminRequest, res: Response) =>
             if (vt !== undefined) waData.metaVerifyToken = vt;
             const as_ = sasEncryptIfNew(whatsapp.metaAppSecret);
             if (as_ !== undefined) waData.metaAppSecret = as_;
+            const ai_ = sasEncryptIfNew(whatsapp.metaAppId);
+            if (ai_ !== undefined) waData.metaAppId = ai_;
             if (Object.keys(waData).length > 0) await prisma.tenant.update({ where: { id }, data: waData });
         }
 
@@ -1334,13 +1338,13 @@ function maskKey(value: string | null | undefined): string | null {
 const AI_KEY_FIELDS = [
     'googleApiKey', 'openaiApiKey', 'groqApiKey',
     'metaAccessToken', 'metaPhoneId', 'metaWabaId',
-    'metaVerifyToken', 'metaAppSecret',
+    'metaVerifyToken', 'metaAppSecret', 'metaAppId',
     'llmProvider', 'llmFallback', 'whatsappProvider',
 ] as const;
 
 const ENCRYPTED_FIELDS = new Set([
     'googleApiKey', 'openaiApiKey', 'groqApiKey',
-    'metaAccessToken', 'metaVerifyToken', 'metaAppSecret',
+    'metaAccessToken', 'metaVerifyToken', 'metaAppSecret', 'metaAppId',
 ]);
 
 router.get('/api-keys', superadminMiddleware, async (req: SuperAdminRequest, res: Response) => {
@@ -1360,6 +1364,7 @@ router.get('/api-keys', superadminMiddleware, async (req: SuperAdminRequest, res
                 metaWabaId: true,
                 metaVerifyToken: true,
                 metaAppSecret: true,
+                metaAppId: true,
                 llmProvider: true,
                 llmFallback: true,
                 whatsappProvider: true,
@@ -1388,6 +1393,7 @@ router.get('/api-keys', superadminMiddleware, async (req: SuperAdminRequest, res
             metaPhoneId: t.metaPhoneId || null,
             metaWabaId: t.metaWabaId || null,
             metaVerifyToken: maskKey(t.metaVerifyToken),
+            metaAppId: maskKey(t.metaAppId),
             metaAppSecret: maskKey(t.metaAppSecret),
             llmProvider: t.llmProvider || 'gemini',
             llmFallback: t.llmFallback || 'openai',
@@ -1397,6 +1403,7 @@ router.get('/api-keys', superadminMiddleware, async (req: SuperAdminRequest, res
             hasGroqKey: !!t.groqApiKey,
             hasMetaToken: !!t.metaAccessToken,
             hasMetaAppSecret: !!t.metaAppSecret,
+            hasMetaAppId: !!t.metaAppId,
         }));
 
         const globalKeys = {
