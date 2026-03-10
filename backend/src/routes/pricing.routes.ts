@@ -232,7 +232,7 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
 
     for (const term of searchTerms) {
       try {
-        const result = await fcertaApiService.searchProducts(user.tenantId, term);
+        const result: any = await fcertaApiService.searchProducts(user.tenantId, term);
         const products = Array.isArray(result) ? result : (result?.products || []);
         if (!Array.isArray(products) || products.length === 0) continue;
 
