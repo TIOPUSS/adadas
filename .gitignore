@@ -160,3 +160,8 @@ build/
 *.zip
 
 .DS_Store
+
+.DS_Store
+.local/
+*.db
+*.db-wal
