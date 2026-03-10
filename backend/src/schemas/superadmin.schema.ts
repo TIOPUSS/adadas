@@ -37,6 +37,7 @@ export const createTenantSchema = z.object({
     featureSla: z.boolean().optional(),
     featureTeams: z.boolean().optional(),
     featureBilling: z.boolean().optional(),
+    featureVehicles: z.boolean().optional(),
     internalNotes: z.string().optional(),
 });
 
@@ -73,6 +74,7 @@ export const updateTenantSchema = z.object({
     featureSla: z.boolean().optional(),
     featureTeams: z.boolean().optional(),
     featureBilling: z.boolean().optional(),
+    featureVehicles: z.boolean().optional(),
     internalNotes: z.string().optional(),
     blockedReason: z.string().optional(),
 });
@@ -87,6 +89,7 @@ export const updateFeaturesSchema = z.object({
     featureSla: z.boolean().optional(),
     featureTeams: z.boolean().optional(),
     featureBilling: z.boolean().optional(),
+    featureVehicles: z.boolean().optional(),
 });
 
 export const updatePlanSchema = z.object({

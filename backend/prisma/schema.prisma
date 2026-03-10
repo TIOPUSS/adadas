@@ -50,6 +50,7 @@ model Tenant {
   featureSla         Boolean       @default(true)
   featureTeams       Boolean       @default(true)
   featureBilling     Boolean       @default(false)
+  featureVehicles    Boolean       @default(false)
 
   tenantType        String         @default("geral")
 

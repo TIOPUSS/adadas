@@ -22,6 +22,7 @@ export interface TenantFeatures {
     featureReports: boolean;
     featureSla: boolean;
     featureTeams: boolean;
+    featureVehicles: boolean;
     tenantType: 'farmacia' | 'rh' | 'geral';
 }
 
@@ -34,6 +35,7 @@ const SAFE_FEATURES: TenantFeatures = {
     featureReports: false,
     featureSla: false,
     featureTeams: false,
+    featureVehicles: false,
     tenantType: 'geral',
 };
 

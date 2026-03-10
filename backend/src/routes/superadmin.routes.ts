@@ -399,7 +399,7 @@ router.patch('/tenants/:id/features', validate({ body: updateFeaturesSchema }), 
             select: {
                 featureBot: true, featureCommercial: true, featureFinancial: true,
                 featureRag: true, featureFlowBuilder: true, featureReports: true,
-                featureSla: true, featureTeams: true, featureBilling: true,
+                featureSla: true, featureTeams: true, featureBilling: true, featureVehicles: true,
             },
         });
 

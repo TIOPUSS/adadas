@@ -27,6 +27,7 @@ const FEATURES = [
     { key: 'featureSla', label: 'SLA', icon: TrendingUp, desc: 'Controle de SLA' },
     { key: 'featureTeams', label: 'Equipes', icon: Users, desc: 'Gestão de equipes' },
     { key: 'featureBilling', label: 'Billing', icon: Percent, desc: 'Cobrança por conversa/venda' },
+    { key: 'featureVehicles', label: 'Veículos', icon: Package, desc: 'Gestão de veículos' },
 ];
 
 const PLAN_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string; bg: string }> = {
