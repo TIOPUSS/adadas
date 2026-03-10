@@ -958,10 +958,73 @@ class FCertaApiService {
 
   private async listAllProductsViaAgent(tenantId: string, config: any): Promise<any[]> {
     const client = this.getAgentClient(config.fcAgentUrl, config.fcAgentApiKey);
+
+    try {
+      let allRows: any[] = [];
+      let offset = 0;
+      const PAGE_SIZE = 500;
+      let totalExpected = 0;
+
+      while (true) {
+        const tableResponse = await client.get('/api/tables/FC03000', {
+          params: { limit: PAGE_SIZE, offset },
+          timeout: 60000,
+        });
+        const data = tableResponse.data as any;
+        const rows: any[] = data?.rows || data?.data || [];
+        if (!totalExpected) totalExpected = data?.total || data?.totalRows || 0;
+
+        allRows = allRows.concat(rows);
+        if (rows.length < PAGE_SIZE) break;
+        offset += PAGE_SIZE;
+      }
+
+      if (allRows.length > 0) {
+        fcLogger.info({ tenantId, totalFound: allRows.length, totalExpected }, 'listAllProducts agent via FC03000 completed');
+        return allRows.map((r: any) => {
+          const name = (r.descrprd || r.descr || r.descrdet || '').trim();
+          const code = r.cdpro != null ? String(r.cdpro) : '';
+          const priceRaw = r.prven ?? r.prcom ?? r.prcomn ?? 0;
+          const price = typeof priceRaw === 'number' ? priceRaw : parseFloat(priceRaw) || 0;
+          const unit = (r.unida || 'g').trim() || 'g';
+          const stockRaw = r.estat ?? r.estmi ?? null;
+          const stock = stockRaw != null ? (typeof stockRaw === 'number' ? stockRaw : parseFloat(stockRaw)) : null;
+          const group = (r.grupo || '').trim();
+          const active = (r.situa || '').trim() === 'A';
+          const density = r.densidade ?? r.densi ?? null;
+          const fraction = r.fraci ?? null;
+          const factor = r.fator ?? null;
+
+          let category = null;
+          if (group === 'A') category = 'Ativos';
+          else if (group === 'E') category = 'Embalagens';
+          else if (group === 'M' || group === 'P') category = 'Matéria-Prima';
+          else if (group === 'C') category = 'Cápsulas';
+          else if (group === 'R') category = 'Rótulos';
+          else if (group === 'V') category = 'Diversos';
+          else if (group) category = `Grupo ${group}`;
+
+          return {
+            codigo: code,
+            descricao: name,
+            preco: price,
+            unidade: unit,
+            estoque: stock,
+            categoria: category,
+            ativo: active,
+            densidade: density,
+            fracao: fraction,
+            fator: factor,
+            grupoFC: group,
+          };
+        }).filter((p: any) => p.descricao);
+      }
+    } catch (error: any) {
+      fcLogger.warn({ tenantId, error: error.message }, 'listAllProducts agent via FC03000 failed, falling back to search');
+    }
+
     const allProducts = new Map<string, any>();
-    const LIMIT_THRESHOLD = 45;
     const SUB_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
-    const MAX_DEPTH = 3;
     let failedPrefixes = 0;
 
     const fetchPrefix = async (prefix: string, depth: number): Promise<void> => {
@@ -975,7 +1038,7 @@ class FCertaApiService {
           if (key) allProducts.set(String(key), p);
         }
 
-        if (products.length >= LIMIT_THRESHOLD && depth < MAX_DEPTH) {
+        if (products.length >= 45 && depth < 3) {
           const subBatches: string[][] = [];
           for (let i = 0; i < SUB_CHARS.length; i += 6) {
             subBatches.push(SUB_CHARS.slice(i, i + 6));
@@ -986,7 +1049,6 @@ class FCertaApiService {
         }
       } catch (error: any) {
         failedPrefixes++;
-        fcLogger.warn({ tenantId, prefix, error: error.message }, 'listAllProducts agent fetch failed');
       }
     };
 
@@ -998,7 +1060,7 @@ class FCertaApiService {
       await Promise.all(batch.map(term => fetchPrefix(term, 0)));
     }
 
-    fcLogger.info({ tenantId, totalFound: allProducts.size, failedPrefixes }, 'listAllProducts agent completed');
+    fcLogger.info({ tenantId, totalFound: allProducts.size, failedPrefixes }, 'listAllProducts agent via search completed');
     return Array.from(allProducts.values());
   }
 

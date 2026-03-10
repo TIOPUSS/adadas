@@ -274,7 +274,7 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
           unit: p.unidade || p.unit || 'g',
           category: p.categoria || p.category || null,
           stockGrams: stock != null && !isNaN(stock) ? stock : null,
-          isActive: true,
+          isActive: p.ativo !== undefined ? !!p.ativo : true,
           lastSyncedAt: new Date(),
         };
 
