@@ -573,6 +573,60 @@ class FCertaApiService {
     }
   }
 
+  async listAllProducts(tenantId: string): Promise<any[]> {
+    const config = await prisma.commercialConfig.findUnique({
+      where: { tenantId },
+    });
+
+    if (this.getMode(config) !== 'agent' || !config?.fcAgentUrl) {
+      return [];
+    }
+
+    const client = this.getAgentClient(config.fcAgentUrl, config.fcAgentApiKey);
+    const allProducts = new Map<string, any>();
+    const LIMIT_THRESHOLD = 45;
+    const SUB_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
+    const MAX_DEPTH = 3;
+    let failedPrefixes = 0;
+
+    const fetchPrefix = async (prefix: string, depth: number): Promise<void> => {
+      try {
+        const response = await client.get(`/api/products/search/${encodeURIComponent(prefix)}`);
+        const products = (response.data as any)?.products || [];
+        if (!Array.isArray(products)) return;
+
+        for (const p of products) {
+          const key = p.codigo || p.code || (p.descricao || p.name || '').trim().toLowerCase();
+          if (key) allProducts.set(String(key), p);
+        }
+
+        if (products.length >= LIMIT_THRESHOLD && depth < MAX_DEPTH) {
+          const subBatches: string[][] = [];
+          for (let i = 0; i < SUB_CHARS.length; i += 6) {
+            subBatches.push(SUB_CHARS.slice(i, i + 6));
+          }
+          for (const batch of subBatches) {
+            await Promise.all(batch.map(sub => fetchPrefix(prefix + sub, depth + 1)));
+          }
+        }
+      } catch (error: any) {
+        failedPrefixes++;
+        fcLogger.warn({ tenantId, prefix, error: error.message }, 'listAllProducts fetch failed');
+      }
+    };
+
+    const topBatches: string[][] = [];
+    for (let i = 0; i < SUB_CHARS.length; i += 4) {
+      topBatches.push(SUB_CHARS.slice(i, i + 4));
+    }
+    for (const batch of topBatches) {
+      await Promise.all(batch.map(term => fetchPrefix(term, 0)));
+    }
+
+    fcLogger.info({ tenantId, totalFound: allProducts.size, failedPrefixes }, 'listAllProducts completed');
+    return Array.from(allProducts.values());
+  }
+
   async batchPricing(
     tenantId: string,
     compounds: { name: string; quantity?: string }[],

@@ -224,58 +224,63 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'FC Agent não configurado. Configure a URL do agente em Fluxo Comercial → Configurações.' });
     }
 
-    const searchTerms = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
     let totalSynced = 0;
     let totalNew = 0;
     let totalUpdated = 0;
     let errors = 0;
 
-    for (const term of searchTerms) {
+    const allProducts = await fcertaApiService.listAllProducts(user.tenantId);
+    pricingLogger.info({ tenantId: user.tenantId, totalFromFC: allProducts.length }, 'FC products fetched for sync');
+
+    const existingProducts = await prisma.pricingProduct.findMany({
+      where: { tenantId: user.tenantId },
+      select: { id: true, fcCode: true, name: true },
+    });
+    const byCode = new Map<string, string>();
+    const byName = new Map<string, string>();
+    for (const ep of existingProducts) {
+      if (ep.fcCode) byCode.set(ep.fcCode, ep.id);
+      byName.set(ep.name.toLowerCase(), ep.id);
+    }
+
+    for (const p of allProducts) {
       try {
-        const result: any = await fcertaApiService.searchProducts(user.tenantId, term);
-        const products = Array.isArray(result) ? result : (result?.products || []);
-        if (!Array.isArray(products) || products.length === 0) continue;
+        const name = (p.descricao || p.name || '').trim();
+        if (!name) continue;
 
-        for (const p of products) {
-          const name = (p.descricao || p.name || '').trim();
-          if (!name) continue;
+        const code = p.codigo || p.code || p.fcCode;
+        const existingId = code
+          ? byCode.get(String(code)) || byName.get(name.toLowerCase())
+          : byName.get(name.toLowerCase());
 
-          const code = p.codigo || p.code || p.fcCode;
-          const existing = code
-            ? await prisma.pricingProduct.findFirst({
-                where: { tenantId: user.tenantId, fcCode: String(code) },
-              })
-            : await prisma.pricingProduct.findFirst({
-                where: { tenantId: user.tenantId, name },
-              });
+        const cost = parseFloat(p.preco || p.price || p.costPerGram || 0) || 0;
+        const productData = {
+          tenantId: user.tenantId,
+          fcCode: code ? String(code) : null,
+          name,
+          costPerGram: cost,
+          unit: p.unidade || p.unit || 'g',
+          category: p.categoria || p.category || null,
+          isActive: true,
+          lastSyncedAt: new Date(),
+        };
 
-          const cost = parseFloat(p.preco || p.price || p.costPerGram || 0) || 0;
-          const productData = {
-            tenantId: user.tenantId,
-            fcCode: code ? String(code) : null,
-            name,
-            costPerGram: cost,
-            unit: p.unidade || p.unit || 'g',
-            category: p.categoria || p.category || null,
-            isActive: true,
-            lastSyncedAt: new Date(),
-          };
-
-          if (existing) {
-            await prisma.pricingProduct.update({
-              where: { id: existing.id },
-              data: productData,
-            });
-            totalUpdated++;
-          } else {
-            await prisma.pricingProduct.create({ data: productData });
-            totalNew++;
-          }
-          totalSynced++;
+        if (existingId) {
+          await prisma.pricingProduct.update({
+            where: { id: existingId },
+            data: productData,
+          });
+          totalUpdated++;
+        } else {
+          const created = await prisma.pricingProduct.create({ data: productData });
+          if (code) byCode.set(String(code), created.id);
+          byName.set(name.toLowerCase(), created.id);
+          totalNew++;
         }
+        totalSynced++;
       } catch (e: any) {
         errors++;
-        pricingLogger.warn({ term, error: e.message }, 'Sync search failed for letter');
+        pricingLogger.warn({ name: p.descricao || p.name, error: e.message }, 'Sync failed for product');
       }
     }
 

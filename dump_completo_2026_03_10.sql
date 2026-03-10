@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict PizizNY9GuTQjqO2fCEkrG5vi2N7p7KXcjg8RdLTYXjdcFtrNDOyOyVsjmJa6Tm
+\restrict pIdMEanbKFgqVEa5EGSzHmwkBzIj7WfNTs5QBQ1ljh2O5hcyW30xHwfetbwcQgz
 
 -- Dumped from database version 16.10
 -- Dumped by pg_dump version 16.10
@@ -1377,7 +1377,7 @@ COPY pgboss.subscription (event, name, created_on, updated_on) FROM stdin;
 --
 
 COPY pgboss.version (version, maintained_on, cron_on, monitored_on) FROM stdin;
-24	2026-03-10 04:39:22.813269+00	2026-03-10 04:41:03.690515+00	\N
+24	2026-03-10 12:17:23.96922+00	2026-03-10 12:17:23.977657+00	\N
 \.
 
 
@@ -2287,6 +2287,9 @@ ef63ee71-828c-4cec-8e5a-2adf3ce51ffa	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERS
 63b8a797-e7ba-4bb5-a5a6-dbc08409cc3c	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERSONATE	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	Impersonando admin admin@gfarma.com no tenant GFarma	::ffff:127.0.0.1	2026-03-10 02:08:49.911
 d2f6ee1b-6b0e-455d-b14a-725b34e444d1	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERSONATE	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	Impersonando admin admin@gfarma.com no tenant GFarma	::ffff:127.0.0.1	2026-03-10 02:26:11.507
 2e3a9e0d-40ec-4672-8b0c-35d00f441a53	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERSONATE	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	Impersonando admin admin@gfarma.com no tenant GFarma	::ffff:127.0.0.1	2026-03-10 02:32:00.359
+825aaed4-6e12-4f6d-9fb6-bade8c494623	fdffcd68-031a-4f65-b352-1a31c04266a6	LOGIN	\N	Login realizado	::ffff:127.0.0.1	2026-03-10 12:00:59.936
+2d840435-6fbe-40d2-b757-6f7b09cf20bd	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERSONATE	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	Impersonando admin admin@gfarma.com no tenant GFarma	::ffff:127.0.0.1	2026-03-10 12:05:06.004
+f187ef5d-aa16-4aa8-b705-47e0fe3030c1	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERSONATE	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	Impersonando admin admin@gfarma.com no tenant GFarma	::ffff:127.0.0.1	2026-03-10 12:09:27.019
 \.
 
 
@@ -3725,5 +3728,5 @@ ALTER TABLE ONLY public.vehicles
 -- PostgreSQL database dump complete
 --
 
-\unrestrict PizizNY9GuTQjqO2fCEkrG5vi2N7p7KXcjg8RdLTYXjdcFtrNDOyOyVsjmJa6Tm
+\unrestrict pIdMEanbKFgqVEa5EGSzHmwkBzIj7WfNTs5QBQ1ljh2O5hcyW30xHwfetbwcQgz
 
