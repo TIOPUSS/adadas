@@ -1,0 +1,66 @@
+
+   Creating an optimized production build ...
+Failed to compile.
+
+src/app/layout.tsx
+An error occurred in `next/font`.
+
+Error: Cannot find module '@tailwindcss/postcss'
+Require stack:
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/index.js
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/index.js
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack-config.js
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack-build/impl.js
+- /root/CRM/teste/frontend/node_modules/next/dist/compiled/jest-worker/processChild.js
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1207:15)
+    at /root/CRM/teste/frontend/node_modules/next/dist/server/require-hook.js:55:36
+    at Function.resolve (node:internal/modules/helpers:193:19)
+    at loadPlugin (/root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:53:32)
+    at /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:185:56
+    at Array.map (<anonymous>)
+    at getPostCssPlugins (/root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:185:47)
+    at async /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/index.js:125:36
+    at async /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js:94:33
+    at async Span.traceAsyncFn (/root/CRM/teste/frontend/node_modules/next/dist/trace/trace.js:157:20)
+
+src/app/layout.tsx
+An error occurred in `next/font`.
+
+Error: Cannot find module '@tailwindcss/postcss'
+Require stack:
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/index.js
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/index.js
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack-config.js
+- /root/CRM/teste/frontend/node_modules/next/dist/build/webpack-build/impl.js
+- /root/CRM/teste/frontend/node_modules/next/dist/compiled/jest-worker/processChild.js
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1207:15)
+    at /root/CRM/teste/frontend/node_modules/next/dist/server/require-hook.js:55:36
+    at Function.resolve (node:internal/modules/helpers:193:19)
+    at loadPlugin (/root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:53:32)
+    at /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:185:56
+    at Array.map (<anonymous>)
+    at getPostCssPlugins (/root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/plugins.js:185:47)
+    at async /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/config/blocks/css/index.js:125:36
+    at async /root/CRM/teste/frontend/node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js:94:33
+    at async Span.traceAsyncFn (/root/CRM/teste/frontend/node_modules/next/dist/trace/trace.js:157:20)
+
+./src/app/(app)/ClientLayout.tsx
+Module not found: Can't resolve '@/components/layout/AppLayout'
+
+https://nextjs.org/docs/messages/module-not-found
+
+./src/app/(app)/activity/ClientPage.tsx
+Module not found: Can't resolve '@/components/layout/PageHeader'
+
+https://nextjs.org/docs/messages/module-not-found
+
+./src/app/(app)/activity/ClientPage.tsx
+Module not found: Can't resolve '@/hooks/useAuth'
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+> Build failed because of webpack errors
+root@g:~/CRM/teste/frontend# 
