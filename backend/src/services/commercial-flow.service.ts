@@ -1009,7 +1009,7 @@ Considere válida qualquer menção a suplementos, vitaminas, minerais ou medica
             ruleName: pricingResult.ruleName,
             factorApplied: pricingResult.factorApplied,
             factorType: pricingResult.factorType,
-            custoMateriaPrima: pricingResult.custoMateriaPrima,
+            custoIngredientes: pricingResult.custoIngredientes,
             finalPrice: pricingResult.finalPrice,
           }, 'Using pricing calculator rules');
         } else {

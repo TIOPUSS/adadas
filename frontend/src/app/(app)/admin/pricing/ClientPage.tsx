@@ -62,25 +62,11 @@ interface SimResult {
     success: boolean;
     ingredients: any[];
     custoIngredientes: number;
-    capsuleSize: string;
-    capsuleCapacityMg: number;
-    capsulePriceUnit: number;
-    custoCapsulas: number;
-    activeWeightMg: number;
-    excipientWeightMg: number;
-    excipientCostPerGram: number;
-    custoExcipiente: number;
-    custoEmbalagem: number;
-    custoMateriaPrima: number;
     factorApplied: number;
     factorType: string;
     custoComFator: number;
     laborCost: number;
     custoManipulacao: number;
-    cmvPercent: number;
-    cmvValue: number;
-    adjustmentTotal: number;
-    subtotal: number;
     minimumPrice: number;
     finalPrice: number;
     numberOfUnits: number;
@@ -476,24 +462,11 @@ function RulesTab({ rules, editingRule, setEditingRule, saveRule, deleteRule, sa
                                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground/50">
                                         <span className="flex items-center gap-1.5">
                                             <TrendingUp className="w-3.5 h-3.5" />
-                                            {rule.type === 'blend' ? `${rule.tiers?.length || 0} faixas` : `${rule.fixedFactor}x`}
+                                            {rule.type === 'blend' ? `${rule.tiers?.length || 0} faixas` : `Fator ${rule.fixedFactor}x`}
                                         </span>
                                         <span className="flex items-center gap-1.5">
                                             <Wrench className="w-3.5 h-3.5" />
-                                            MO R$ {rule.laborCost.toFixed(2)}
-                                        </span>
-                                        <span className="flex items-center gap-1">
-                                            💊 {(rule.capsuleSizes?.length || 0)} tamanhos
-                                        </span>
-                                        <span className="flex items-center gap-1">
-                                            🧂 Exc R$ {(rule.excipientCostPerGram ?? 0.02).toFixed(2)}/g
-                                        </span>
-                                        <span className="flex items-center gap-1">
-                                            📦 R$ {(rule.packagingCost ?? 0).toFixed(2)}
-                                        </span>
-                                        <span className="flex items-center gap-1.5">
-                                            <Percent className="w-3.5 h-3.5" />
-                                            CMV {rule.cmvPercent}%
+                                            Mão de obra R$ {rule.laborCost.toFixed(2)}
                                         </span>
                                         {rule.minimumPrice > 0 && (
                                             <span className="flex items-center gap-1.5">
@@ -612,9 +585,9 @@ function RuleEditor({ rule, setRule, onSave, saving, onCancel }: {
                 </FieldGroup>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-5">
                 {local.type === 'fixed' && (
-                    <FieldGroup label="Fator Fixo" hint="Multiplicador sobre o custo">
+                    <FieldGroup label="Fator Fixo" hint="Multiplicador sobre a soma dos ativos">
                         <input
                             type="number"
                             step="0.1"
@@ -625,7 +598,7 @@ function RuleEditor({ rule, setRule, onSave, saving, onCancel }: {
                         />
                     </FieldGroup>
                 )}
-                <FieldGroup label="Mão de Obra (R$)" hint="Custo por fórmula">
+                <FieldGroup label="Mão de Obra (R$)" hint="Valor fixo adicionado ao total">
                     <input
                         type="number"
                         step="0.01"
@@ -633,16 +606,6 @@ function RuleEditor({ rule, setRule, onSave, saving, onCancel }: {
                         onChange={e => updateField('laborCost', parseFloat(e.target.value) || 0)}
                         className={inputClass}
                         data-testid="input-labor-cost"
-                    />
-                </FieldGroup>
-                <FieldGroup label="CMV %" hint="Custo da Mercadoria Vendida">
-                    <input
-                        type="number"
-                        step="1"
-                        value={local.cmvPercent}
-                        onChange={e => updateField('cmvPercent', parseFloat(e.target.value) || 0)}
-                        className={inputClass}
-                        data-testid="input-cmv-percent"
                     />
                 </FieldGroup>
                 <FieldGroup label="Preço Mínimo (R$)" hint="Piso do orçamento">
@@ -658,128 +621,13 @@ function RuleEditor({ rule, setRule, onSave, saving, onCancel }: {
             </div>
 
             <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/10 mb-5">
-                <div className="flex items-center gap-2 mb-3">
-                    <FlaskConical className="w-4 h-4 text-blue-500" />
-                    <h3 className="text-sm font-semibold text-foreground">Custos de Produção (Fórmula Certa)</h3>
+                <div className="flex items-center gap-2 mb-2">
+                    <Info className="w-4 h-4 text-blue-500" />
+                    <p className="text-sm text-foreground/60">
+                        <strong>Fórmula:</strong> (Soma dos ativos × Menor fator blend) + Mão de obra
+                    </p>
                 </div>
-
-                <div className="mb-4">
-                    <div className="flex justify-between items-center mb-2">
-                        <label className="text-sm font-medium text-foreground/70">💊 Tabela de Cápsulas</label>
-                        <button
-                            onClick={() => updateField('capsuleSizes', [...(local.capsuleSizes || []), { size: '', capacityMg: 0, pricePerUnit: 0 }])}
-                            className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-500 hover:bg-blue-500/10 rounded-lg transition-colors"
-                            data-testid="button-add-capsule"
-                        >
-                            <Plus className="w-3 h-3" /> Tamanho
-                        </button>
-                    </div>
-                    <div className="space-y-1.5">
-                        <div className="grid grid-cols-[60px_1fr_1fr_32px] gap-2 text-xs text-foreground/40 font-medium px-1">
-                            <span>Tam.</span><span>Capacidade (mg)</span><span>Preço/un (R$)</span><span></span>
-                        </div>
-                        {(local.capsuleSizes || []).map((cap, idx) => (
-                            <div key={idx} className="grid grid-cols-[60px_1fr_1fr_32px] gap-2 items-center" data-testid={`capsule-row-${idx}`}>
-                                <input
-                                    value={cap.size}
-                                    onChange={e => {
-                                        const updated = [...local.capsuleSizes];
-                                        updated[idx] = { ...updated[idx], size: e.target.value };
-                                        updateField('capsuleSizes', updated);
-                                    }}
-                                    className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground text-center outline-none focus:ring-1 focus:ring-blue-500/30"
-                                    placeholder="0"
-                                    data-testid={`input-capsule-size-${idx}`}
-                                />
-                                <input
-                                    type="number"
-                                    value={cap.capacityMg || ''}
-                                    onChange={e => {
-                                        const updated = [...local.capsuleSizes];
-                                        updated[idx] = { ...updated[idx], capacityMg: parseFloat(e.target.value) || 0 };
-                                        updateField('capsuleSizes', updated);
-                                    }}
-                                    className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-blue-500/30"
-                                    placeholder="500"
-                                    data-testid={`input-capsule-capacity-${idx}`}
-                                />
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    value={cap.pricePerUnit || ''}
-                                    onChange={e => {
-                                        const updated = [...local.capsuleSizes];
-                                        updated[idx] = { ...updated[idx], pricePerUnit: parseFloat(e.target.value) || 0 };
-                                        updateField('capsuleSizes', updated);
-                                    }}
-                                    className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-blue-500/30"
-                                    placeholder="0.08"
-                                    data-testid={`input-capsule-price-${idx}`}
-                                />
-                                <button
-                                    onClick={() => updateField('capsuleSizes', local.capsuleSizes.filter((_, i) => i !== idx))}
-                                    className="p-1 text-foreground/20 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
-                                    data-testid={`button-remove-capsule-${idx}`}
-                                >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                    <p className="text-xs text-foreground/40 mt-1.5">O sistema seleciona automaticamente a menor cápsula que comporta o peso total dos ativos (igual FC)</p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                    <FieldGroup label="🧂 Excipiente QSP (R$/g)" hint="Custo por grama do excipiente (celulose, amido, etc.)">
-                        <input
-                            type="number"
-                            step="0.01"
-                            value={local.excipientCostPerGram}
-                            onChange={e => updateField('excipientCostPerGram', parseFloat(e.target.value) || 0)}
-                            className={inputClass}
-                            data-testid="input-excipient-cost"
-                        />
-                    </FieldGroup>
-                    <FieldGroup label="📦 Embalagem (R$)" hint="Custo fixo: pote + rótulo + lacre">
-                        <input
-                            type="number"
-                            step="0.01"
-                            value={local.packagingCost}
-                            onChange={e => updateField('packagingCost', parseFloat(e.target.value) || 0)}
-                            className={inputClass}
-                            data-testid="input-packaging-cost"
-                        />
-                    </FieldGroup>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 mb-5">
-                <FieldGroup label="Ajuste Percentual" hint="Positivo = encarece, negativo = desconto">
-                    <div className="relative">
-                        <input
-                            type="number"
-                            step="0.1"
-                            value={local.adjustmentPercent}
-                            onChange={e => updateField('adjustmentPercent', parseFloat(e.target.value) || 0)}
-                            className={inputClass}
-                            data-testid="input-adjustment-percent"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/30 text-sm">%</span>
-                    </div>
-                </FieldGroup>
-                <FieldGroup label="Ajuste Fixo (R$)" hint="Valor adicionado/subtraído do total">
-                    <div className="relative">
-                        <input
-                            type="number"
-                            step="0.01"
-                            value={local.adjustmentFixed}
-                            onChange={e => updateField('adjustmentFixed', parseFloat(e.target.value) || 0)}
-                            className={inputClass}
-                            data-testid="input-adjustment-fixed"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/30 text-sm">R$</span>
-                    </div>
-                </FieldGroup>
+                <p className="text-xs text-foreground/40">O sistema usa o menor fator configurado nas faixas abaixo para multiplicar o custo total dos ingredientes.</p>
             </div>
 
             <div className="flex items-center gap-3 mb-5">
@@ -1172,48 +1020,23 @@ function SimulatorTab({ ingredients, setIngredients, units, setUnits, result, si
                             </div>
 
                             <div className="border-t border-border pt-4 space-y-2">
-                                <div className="text-xs font-semibold text-foreground/40 uppercase mb-1">Matéria-Prima</div>
-                                <ResultLine label="Custo ingredientes" value={result.custoIngredientes} />
+                                <div className="text-xs font-semibold text-foreground/40 uppercase mb-1">Cálculo</div>
+                                <ResultLine label="Soma dos ativos" value={result.custoIngredientes} />
                                 <ResultLine
-                                    label={`💊 Cápsulas tam. ${result.capsuleSize} (${result.numberOfUnits}un × R$ ${result.capsulePriceUnit.toFixed(2)})`}
-                                    value={result.custoCapsulas}
-                                />
-                                <ResultLine
-                                    label={`🧂 Excipiente QSP (${result.excipientWeightMg.toFixed(0)}mg × R$ ${result.excipientCostPerGram.toFixed(2)}/g × ${result.numberOfUnits}un)`}
-                                    value={result.custoExcipiente}
-                                />
-                                <ResultLine label="📦 Embalagem" value={result.custoEmbalagem} />
-                                <div className="flex justify-between items-center text-sm font-semibold border-t border-border/50 pt-2 mt-1">
-                                    <span className="text-foreground/60">Matéria-prima total</span>
-                                    <span className="text-foreground">R$ {result.custoMateriaPrima.toFixed(2)}</span>
-                                </div>
-
-                                <div className="text-xs font-semibold text-foreground/40 uppercase mt-4 mb-1">Precificação</div>
-                                <ResultLine
-                                    label={`Fator (${result.factorType}) ${result.factorApplied.toFixed(2)}x`}
+                                    label={`× Fator ${result.factorType} (${result.factorApplied.toFixed(2)}x)`}
                                     value={result.custoComFator}
                                 />
                                 <ResultLine
-                                    label={`Manipulação (${result.numberOfUnits}un × R$ ${result.laborCost.toFixed(2)})`}
+                                    label={`+ Mão de obra`}
                                     value={result.custoManipulacao}
                                 />
-                                <ResultLine
-                                    label={`CMV (${result.cmvPercent}%)`}
-                                    value={result.cmvValue}
-                                />
-                                {result.adjustmentTotal !== 0 && (
-                                    <ResultLine
-                                        label="Ajuste"
-                                        value={result.adjustmentTotal}
-                                        highlight={result.adjustmentTotal > 0 ? 'warn' : 'success'}
-                                        showSign
-                                    />
-                                )}
 
-                                <div className="flex items-center gap-2 text-xs text-foreground/30 mt-2">
-                                    <Info className="w-3.5 h-3.5" />
-                                    <span>Peso ativo: {result.activeWeightMg.toFixed(1)}mg/un | Cápsula: {result.capsuleSize} ({result.capsuleCapacityMg}mg) | QSP: {result.excipientWeightMg.toFixed(0)}mg</span>
-                                </div>
+                                {result.minimumPrice > 0 && result.finalPrice === result.minimumPrice && (
+                                    <div className="flex items-center gap-2 text-xs text-yellow-500 mt-2">
+                                        <AlertTriangle className="w-3.5 h-3.5" />
+                                        <span>Preço mínimo aplicado (R$ {result.minimumPrice.toFixed(2)})</span>
+                                    </div>
+                                )}
 
                                 <div className="flex justify-between items-center text-lg font-bold border-t border-border pt-3 mt-3">
                                     <span className="text-foreground">PREÇO FINAL</span>
