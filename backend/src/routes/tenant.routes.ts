@@ -123,16 +123,24 @@ router.delete('/upload-sidebar-logo', async (req: AuthRequest, res) => {
 
 function maskKey(key: string | null | undefined): string {
     if (!key) return '';
-    const decrypted = decryptIfNeeded(key) || '';
-    if (!decrypted) return '';
-    if (decrypted.length <= 8) return '••••••••';
-    return decrypted.substring(0, 4) + '••••••••' + decrypted.substring(decrypted.length - 4);
+    try {
+        const decrypted = decryptIfNeeded(key) || '';
+        if (!decrypted) return '';
+        if (decrypted.length <= 8) return '••••••••';
+        return decrypted.substring(0, 4) + '••••••••' + decrypted.substring(decrypted.length - 4);
+    } catch {
+        return '••••••••';
+    }
 }
 
 function hasKey(key: string | null | undefined): boolean {
     if (!key) return false;
-    const decrypted = decryptIfNeeded(key);
-    return !!decrypted && decrypted.length > 0;
+    try {
+        const decrypted = decryptIfNeeded(key);
+        return !!decrypted && decrypted.length > 0;
+    } catch {
+        return false;
+    }
 }
 
 function encryptIfNew(value: string | undefined | null, field: string): string | null | undefined {

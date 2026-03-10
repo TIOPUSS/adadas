@@ -83,7 +83,13 @@ export function encryptIfNeeded(value: string | null | undefined): string | null
 export function decryptIfNeeded(value: string | null | undefined): string | null {
     if (!value) return null;
     if (!isEncrypted(value)) return value;
-    return decrypt(value);
+    try {
+        const result = decrypt(value);
+        return result || null;
+    } catch (err) {
+        console.warn('[crypto] decryptIfNeeded failed for encrypted value:', err);
+        return null;
+    }
 }
 
 const SENSITIVE_TENANT_FIELDS = [

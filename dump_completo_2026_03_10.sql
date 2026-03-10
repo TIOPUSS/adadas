@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Wd1N1o9gq53SkccUITrortZPBxzuzjWI9eJrtg8vzGUy8ChnK23Te2t655ULF7m
+\restrict r8ijQbRT4Pj5RepBcjYj9vtnUshrP1TMGl2AhgMnPFqXBhfEQ7DLGs9J0uXSWG8
 
 -- Dumped from database version 16.10
 -- Dumped by pg_dump version 16.10
@@ -1377,7 +1377,7 @@ COPY pgboss.subscription (event, name, created_on, updated_on) FROM stdin;
 --
 
 COPY pgboss.version (version, maintained_on, cron_on, monitored_on) FROM stdin;
-24	2026-03-10 03:41:01.364287+00	2026-03-10 03:44:01.358605+00	\N
+24	2026-03-10 04:23:01.353541+00	2026-03-10 04:25:08.460254+00	\N
 \.
 
 
@@ -3725,5 +3725,5 @@ ALTER TABLE ONLY public.vehicles
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Wd1N1o9gq53SkccUITrortZPBxzuzjWI9eJrtg8vzGUy8ChnK23Te2t655ULF7m
+\unrestrict r8ijQbRT4Pj5RepBcjYj9vtnUshrP1TMGl2AhgMnPFqXBhfEQ7DLGs9J0uXSWG8
 
