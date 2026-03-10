@@ -11,7 +11,6 @@ import {
     TrendingUp, Zap, Crown, Star, Package, Smartphone, Clock
 } from 'lucide-react';
 import { superadminFetch, setImpersonating } from '@/lib/superadmin-auth';
-import SuperAdminHeader from '@/components/superadmin/SuperAdminHeader';
 import AceleraBillingTab from '@/components/superadmin/AceleraBillingTab';
 import { clearFeaturesCache } from '@/hooks/useTenantFeatures';
 import ConversationBillingTab from '@/components/superadmin/ConversationBillingTab';
@@ -413,16 +412,16 @@ export default function EditTenantPage({ params }: { params: Promise<{ id: strin
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[#2563EB]" />
+            <div className="flex items-center justify-center py-32">
+                <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
             </div>
         );
     }
 
     if (!tenant) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center">
-                <p className="text-gray-500">Empresa não encontrada</p>
+            <div className="flex items-center justify-center py-32">
+                <p className="text-foreground/50">Empresa não encontrada</p>
             </div>
         );
     }
@@ -432,9 +431,7 @@ export default function EditTenantPage({ params }: { params: Promise<{ id: strin
     const pc = PLAN_CONFIG[plan] || PLAN_CONFIG.free;
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-            <SuperAdminHeader />
-            <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="max-w-4xl mx-auto">
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
                         <Link href="/superadmin/tenants" className="p-2 rounded-lg text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
@@ -1109,7 +1106,6 @@ export default function EditTenantPage({ params }: { params: Promise<{ id: strin
                     )}
                 </div>
 
-            </div>
         </div>
     );
 }

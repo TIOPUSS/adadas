@@ -7,8 +7,6 @@ import {
     Palette, ToggleLeft, ToggleRight, Settings, Users, MessageSquare, Contact, Clock
 } from 'lucide-react';
 import { superadminFetch } from '@/lib/superadmin-auth';
-import SuperAdminHeader from '@/components/superadmin/SuperAdminHeader';
-
 function slugify(text: string): string {
     return text
         .toLowerCase()
@@ -132,9 +130,8 @@ export default function NewTenantPage() {
 
     if (createdTenantId) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-                <div className="max-w-2xl mx-auto px-4 py-12">
-                    <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-8 shadow-sm">
+            <div className="max-w-2xl mx-auto py-6">
+                <div className="glass-card rounded-2xl p-8">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="w-10 h-10 rounded-lg bg-green-500 flex items-center justify-center">
                                 <Building2 className="w-5 h-5 text-white" />
@@ -178,16 +175,13 @@ export default function NewTenantPage() {
                                 </Link>
                             </div>
                         )}
-                    </div>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-            <SuperAdminHeader />
-            <div className="max-w-3xl mx-auto px-4 py-8">
+        <div className="max-w-3xl mx-auto">
                 <div className="flex items-center gap-3 mb-6">
                     <Link href="/superadmin/tenants" className="p-2 rounded-lg text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
                         <ArrowLeft className="w-5 h-5" />
@@ -361,7 +355,6 @@ export default function NewTenantPage() {
                         {submitting ? 'Criando empresa...' : 'Criar Empresa'}
                     </button>
                 </form>
-            </div>
         </div>
     );
 }

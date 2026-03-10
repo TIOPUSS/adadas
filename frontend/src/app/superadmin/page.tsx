@@ -7,8 +7,6 @@ import {
     TrendingUp, BarChart3, Search
 } from 'lucide-react';
 import { superadminFetch, isSuperAdminAuthenticated } from '@/lib/superadmin-auth';
-import SuperAdminHeader from '@/components/superadmin/SuperAdminHeader';
-
 interface OverviewData {
     totalTenants: number;
     activeTenants: number;
@@ -91,35 +89,33 @@ export default function SuperAdminDashboard() {
 
     if (!authed) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[#2563EB]" />
+            <div className="flex items-center justify-center py-32">
+                <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-            <SuperAdminHeader />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                {loading ? (
-                    <div className="flex items-center justify-center py-20">
-                        <Loader2 className="w-8 h-8 animate-spin text-[#2563EB]" />
-                    </div>
-                ) : (
-                    <>
-                        <div data-testid="overview-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-                            {stats.map((stat) => (
-                                <div key={stat.label} data-testid={`stat-${stat.label}`} className="bg-white dark:bg-gray-900 rounded-xl p-5 border border-gray-200 dark:border-gray-800 shadow-sm">
+        <>
+            {loading ? (
+                <div className="flex items-center justify-center py-20">
+                    <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
+                </div>
+            ) : (
+                <>
+                    <div data-testid="overview-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+                        {stats.map((stat) => (
+                            <div key={stat.label} data-testid={`stat-${stat.label}`} className="glass-card rounded-xl p-5">
                                     <div className="flex items-center gap-3 mb-3">
                                         <div className={`w-10 h-10 rounded-lg ${stat.color} flex items-center justify-center`}>
                                             <stat.icon className="w-5 h-5 text-white" />
                                         </div>
                                     </div>
-                                    <p className="text-2xl font-bold text-gray-900 dark:text-white">{stat.value.toLocaleString('pt-BR')}</p>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{stat.label}</p>
-                                </div>
-                            ))}
-                        </div>
+                                <p className="text-2xl font-bold text-foreground">{stat.value.toLocaleString('pt-BR')}</p>
+                                <p className="text-xs text-foreground/50 mt-1">{stat.label}</p>
+                            </div>
+                        ))}
+                    </div>
 
                         {convData && (
                             <>
@@ -274,7 +270,6 @@ export default function SuperAdminDashboard() {
                         )}
                     </>
                 )}
-            </div>
-        </div>
+        </>
     );
 }

@@ -7,8 +7,6 @@ import {
     Loader2, Wifi, WifiOff, Shield, Cpu, Activity
 } from 'lucide-react';
 import { superadminFetch } from '@/lib/superadmin-auth';
-import SuperAdminHeader from '@/components/superadmin/SuperAdminHeader';
-
 interface SaudeDoSistema {
     status: string;
     timestamp: string;
@@ -106,29 +104,21 @@ export default function PaginaSistema() {
 
     if (carregando) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-                <SuperAdminHeader />
-                <div className="flex items-center justify-center py-32">
-                    <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-                </div>
+            <div className="flex items-center justify-center py-32">
+                <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
             </div>
         );
     }
 
     if (erro || !saude) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-                <SuperAdminHeader />
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6 text-center">
-                        <XCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-                        <p className="text-red-700 dark:text-red-300 font-semibold">Erro ao carregar dados do sistema</p>
-                        <p className="text-red-600 dark:text-red-400 text-sm mt-1">{erro}</p>
-                        <button onClick={() => buscarSaude(true)} className="mt-4 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm">
-                            Tentar novamente
-                        </button>
-                    </div>
-                </div>
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6 text-center">
+                <XCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
+                <p className="text-red-700 dark:text-red-300 font-semibold">Erro ao carregar dados do sistema</p>
+                <p className="text-red-600 dark:text-red-400 text-sm mt-1">{erro}</p>
+                <button onClick={() => buscarSaude(true)} className="mt-4 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm">
+                    Tentar novamente
+                </button>
             </div>
         );
     }
@@ -142,9 +132,7 @@ export default function PaginaSistema() {
     const msgsAtivas = saude.messageQueue.inbound.active + saude.messageQueue.outbound.active;
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-            <SuperAdminHeader />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="space-y-6">
 
                 <div className="flex items-center justify-between">
                     <div>
@@ -364,7 +352,7 @@ export default function PaginaSistema() {
                         )}
                     </div>
                 </div>
-            </div>
         </div>
     );
 }
+

@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import { superadminFetch, isSuperAdminAuthenticated, setImpersonating } from '@/lib/superadmin-auth';
 import { saveSession, setSessionCookie } from '@/lib/auth';
-import SuperAdminHeader from '@/components/superadmin/SuperAdminHeader';
 import { clearFeaturesCache } from '@/hooks/useTenantFeatures';
 
 interface Tenant {
@@ -109,10 +108,8 @@ export default function TenantsPage() {
     const tenantStatus = (t: Tenant) => getTenantStatus(t);
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-            <SuperAdminHeader />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+        <>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                     <h1 className="text-xl font-bold text-gray-900 dark:text-white">Empresas</h1>
                     <Link href="/superadmin/tenants/new" className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1d4ed8] transition-colors shadow-lg shadow-[#2563EB]/20">
                         <Plus className="w-4 h-4" /> Nova Empresa
@@ -198,8 +195,7 @@ export default function TenantsPage() {
                             </div>
                         </div>
                     )}
-                </div>
             </div>
-        </div>
+        </>
     );
 }

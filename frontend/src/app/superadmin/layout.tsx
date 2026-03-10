@@ -1,5 +1,6 @@
 import React from 'react';
+import SuperAdminShell from '@/components/superadmin/SuperAdminShell';
 
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
-    return <>{children}</>;
+    return <SuperAdminShell>{children}</SuperAdminShell>;
 }

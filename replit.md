@@ -154,6 +154,7 @@ O NGINX deve apontar `proxy_pass http://127.0.0.1:8080;` para o proxy.
   - Integrado ao fluxo comercial como fallback quando FC Agent offline
   - Modelos: PricingRule (+ capsuleCost, excipientPercent, packagingCost), PricingTier, PricingProduct
 - Dashboard SuperAdmin com métricas de conversas integradas
+- **SuperAdmin UI redesenhada** (glass sidebar com ícones + tooltips portal, shell flex com sidebar à esquerda + conteúdo à direita, mobile bottom nav + drawer, tema dark/light via CSS variables)
 - SuperAdmin: Gerenciamento de chaves de IA por empresa (`/superadmin/api-keys`)
   - Criptografia AES-256-GCM via ENCRYPTION_KEY
   - Campos criptografados: googleApiKey, openaiApiKey, groqApiKey, metaAccessToken, metaVerifyToken, metaAppSecret, metaAppId
@@ -176,6 +177,9 @@ O NGINX deve apontar `proxy_pass http://127.0.0.1:8080;` para o proxy.
 | Admins | `/superadmin/admins` | Gerenciar administradores |
 | Chaves IA | `/superadmin/api-keys` | Chaves de API por empresa |
 | Auditoria | `/superadmin/audit` | Log de ações |
+| Conversas | `/superadmin/conversas` | Dashboard de conversas |
+
+**Layout**: Glass sidebar (w-20, icon-only com tooltips) gerenciada por `SuperAdminShell.tsx` — páginas individuais não incluem sidebar/shell. Login page é standalone.
 
 ## Rotas do Backend
 

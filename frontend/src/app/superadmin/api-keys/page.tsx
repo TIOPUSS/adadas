@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import SuperAdminHeader from '@/components/superadmin/SuperAdminHeader';
 import { superadminFetch } from '@/lib/superadmin-auth';
 import {
     Key, Shield, Eye, EyeOff, Save, TestTube, CheckCircle, XCircle,
@@ -408,10 +407,7 @@ export default function ApiKeysPage() {
     const totalWithGroq = tenants.filter(t => t.hasGroqKey).length;
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-            <SuperAdminHeader />
-
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="space-y-6">
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
@@ -573,7 +569,6 @@ export default function ApiKeysPage() {
                         <p>Nenhuma empresa cadastrada</p>
                     </div>
                 )}
-            </div>
         </div>
     );
 }

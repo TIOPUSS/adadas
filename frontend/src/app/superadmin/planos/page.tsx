@@ -6,8 +6,6 @@ import {
     AlertTriangle, Clock, ShieldCheck, ShieldOff, Search, ChevronUp, ChevronDown
 } from 'lucide-react';
 import { superadminFetch, isSuperAdminAuthenticated } from '@/lib/superadmin-auth';
-import SuperAdminHeader from '@/components/superadmin/SuperAdminHeader';
-
 interface TenantPlan {
     id: string;
     name: string;
@@ -163,16 +161,14 @@ export default function PlanosDashboard() {
 
     if (!authed) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[#2563EB]" />
+            <div className="flex items-center justify-center py-32">
+                <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-            <SuperAdminHeader />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <>
                 <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Planos e Assinaturas</h1>
 
                 {loading ? (
@@ -355,8 +351,7 @@ export default function PlanosDashboard() {
                     </>
                 ) : (
                     <p className="text-gray-500">Erro ao carregar dados</p>
-                )}
-            </div>
-        </div>
+            )}
+        </>
     );
 }

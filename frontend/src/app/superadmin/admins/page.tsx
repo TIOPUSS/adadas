@@ -3,8 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Users, Plus, Edit, Trash2, Power, Loader2, Eye, EyeOff, X } from 'lucide-react';
 import { superadminFetch, isSuperAdminAuthenticated } from '@/lib/superadmin-auth';
-import SuperAdminHeader from '@/components/superadmin/SuperAdminHeader';
-
 interface SuperAdmin {
     id: string;
     name: string;
@@ -158,9 +156,7 @@ export default function SuperAdminsPage() {
 
     return (
         <>
-            <SuperAdminHeader />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-[#2563EB]/10 flex items-center justify-center">
                             <Users className="w-5 h-5 text-[#2563EB]" />
@@ -350,8 +346,7 @@ export default function SuperAdminsPage() {
                             </div>
                         </div>
                     </div>
-                )}
-            </div>
+            )}
         </>
     );
 }

@@ -6,8 +6,6 @@ import {
     Building2, Search, ArrowUpRight, ArrowDownRight
 } from 'lucide-react';
 import { superadminFetch, isSuperAdminAuthenticated } from '@/lib/superadmin-auth';
-import SuperAdminHeader from '@/components/superadmin/SuperAdminHeader';
-
 interface TenantBilling {
     tenantId: string;
     tenantName: string;
@@ -100,8 +98,8 @@ export default function FinanceiroDashboard() {
 
     if (!authed) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[#2563EB]" />
+            <div className="flex items-center justify-center py-32">
+                <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
             </div>
         );
     }
@@ -109,9 +107,7 @@ export default function FinanceiroDashboard() {
     const monthLabel = data ? `${MONTH_NAMES[data.summary.currentMonth - 1]} ${data.summary.currentYear}` : '';
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-            <SuperAdminHeader />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <>
                 <div className="flex items-center justify-between mb-6">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard Financeiro</h1>
@@ -266,8 +262,7 @@ export default function FinanceiroDashboard() {
                     </>
                 ) : (
                     <div className="text-center py-20 text-gray-400">Erro ao carregar dados</div>
-                )}
-            </div>
-        </div>
+            )}
+        </>
     );
 }

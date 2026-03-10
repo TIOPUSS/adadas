@@ -104,21 +104,21 @@ export default function SuperAdminLoginPage() {
 
     if (mode === 'loading') {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
+            <div className="min-h-screen flex items-center justify-center bg-background">
                 <div className="flex flex-col items-center gap-4">
-                    <Shield className="w-12 h-12 text-[#2563EB] animate-pulse" />
-                    <Loader2 className="w-6 h-6 animate-spin text-[#2563EB]" />
-                    <p className="text-gray-500 text-sm">Carregando...</p>
+                    <Shield className="w-12 h-12 text-brand-gold animate-pulse" />
+                    <Loader2 className="w-6 h-6 animate-spin text-brand-gold" />
+                    <p className="text-foreground/50 text-sm">Carregando...</p>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50 dark:bg-gray-950 relative overflow-hidden">
+        <div className="min-h-screen flex items-center justify-center p-4 bg-background relative overflow-hidden">
             <div className="absolute inset-0 pointer-events-none">
-                <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-[#2563EB]/5 blur-3xl" />
-                <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] rounded-full bg-[#2563EB]/3 blur-3xl" />
+                <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-brand-gold/5 blur-3xl" />
+                <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] rounded-full bg-brand-gold/3 blur-3xl" />
             </div>
 
             <div className="relative w-full max-w-md">
@@ -126,15 +126,15 @@ export default function SuperAdminLoginPage() {
                     <div className="w-16 h-16 rounded-2xl bg-[#2563EB] flex items-center justify-center mb-4 shadow-lg shadow-[#2563EB]/30">
                         <Shield className="w-8 h-8 text-white" />
                     </div>
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
+                    <h1 className="text-2xl font-bold text-foreground tracking-tight">
                         SuperAdmin
                     </h1>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                    <p className="text-sm text-foreground/50 mt-1">
                         {mode === 'bootstrap' ? 'Configuração inicial do sistema' : 'Acesso restrito ao painel administrativo'}
                     </p>
                 </div>
 
-                <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 md:p-8 shadow-xl border border-gray-200 dark:border-gray-800">
+                <div className="glass-card rounded-2xl p-6 md:p-8">
                     {error && (
                         <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-sm font-medium">
                             {error}
@@ -243,7 +243,7 @@ export default function SuperAdminLoginPage() {
 
                 <div className="flex items-center justify-center gap-3 mt-8">
                     <ThemeToggle />
-                    <p className="text-[11px] text-gray-400 dark:text-gray-600">
+                    <p className="text-[11px] text-foreground/30">
                         Painel de Administração do Sistema
                     </p>
                 </div>
