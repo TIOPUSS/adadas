@@ -144,12 +144,15 @@ O NGINX deve apontar `proxy_pass http://127.0.0.1:8080;` para o proxy.
 - **Módulo de Precificação** (`/admin/pricing`):
   - Regras de precificação com fator fixo ou blend (faixas de custo → fator)
   - Configuração de mão de obra, CMV%, preço mínimo, ajustes
-  - Cache local de insumos/produtos sincronizados do Fórmula Certa (A-Z completo)
-  - Sync automático cria regra padrão "Padrão Farmácia" se nenhuma existir
-  - Simulador de orçamento com breakdown completo
+  - Cálculo completo baseado no modelo Fórmula Certa: ingredientes × fator + mão de obra + cápsulas + excipiente + embalagem + CMV%
+  - Fator blend com 8 faixas de custo (R$0-5 → 4x até R$600+ → 1.3x)
+  - Custos FC: capsuleCost (R$/un), excipientPercent (% QSP), packagingCost (R$ fixo)
+  - 77 insumos pré-cadastrados (vitaminas, minerais, aminoácidos, fitoterápicos, hormônios, antioxidantes, probióticos, nootrópicos, dermatológicos, excipientes)
+  - Cache local de insumos sincronizados do Fórmula Certa (A-Z completo)
+  - Sync automático cria regra padrão com 8 faixas se nenhuma existir
+  - Simulador de orçamento com breakdown completo (ingredientes, fator, MO, cápsulas, excipiente, embalagem, CMV)
   - Integrado ao fluxo comercial como fallback quando FC Agent offline
-  - Feature flag `featureVehicles` controla visibilidade de Veículos por tenant
-  - Modelos: PricingRule, PricingTier, PricingProduct
+  - Modelos: PricingRule (+ capsuleCost, excipientPercent, packagingCost), PricingTier, PricingProduct
 - Dashboard SuperAdmin com métricas de conversas integradas
 - SuperAdmin: Gerenciamento de chaves de IA por empresa (`/superadmin/api-keys`)
   - Criptografia AES-256-GCM via ENCRYPTION_KEY

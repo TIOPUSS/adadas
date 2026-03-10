@@ -807,6 +807,9 @@ model PricingRule {
   cmvPercent         Float    @default(20)
   adjustmentPercent  Float    @default(0)
   adjustmentFixed    Float    @default(0)
+  capsuleCost        Float    @default(0.08)
+  excipientPercent   Float    @default(15)
+  packagingCost      Float    @default(5)
   isActive           Boolean  @default(true)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt

@@ -32,6 +32,11 @@ export interface PricingResult {
   factorType: string;
   costAfterFactor: number;
   laborCost: number;
+  capsuleCostUnit: number;
+  capsuleCostTotal: number;
+  excipientPercent: number;
+  excipientCost: number;
+  packagingCost: number;
   cmvPercent: number;
   cmvValue: number;
   adjustmentPercent: number;
@@ -62,34 +67,13 @@ class PricingCalculatorService {
         });
 
     if (!rule) {
-      return {
-        success: false,
-        ingredients: [],
-        rawMaterialCost: 0,
-        factorApplied: 0,
-        factorType: 'none',
-        costAfterFactor: 0,
-        laborCost: 0,
-        cmvPercent: 0,
-        cmvValue: 0,
-        adjustmentPercent: 0,
-        adjustmentFixed: 0,
-        adjustmentTotal: 0,
-        subtotal: 0,
-        minimumPrice: 0,
-        finalPrice: 0,
-        numberOfUnits,
-        ruleName: '',
-        breakdown: '',
-        error: 'Nenhuma regra de precificação ativa encontrada',
-      };
+      return this.emptyResult(numberOfUnits, 'Nenhuma regra de precificação ativa encontrada');
     }
 
     const ingredientBreakdowns: IngredientBreakdown[] = [];
     let rawMaterialCost = 0;
 
     for (const ing of ingredients) {
-      const normalizedName = ing.name.trim().toUpperCase();
       const quantityInGrams = this.convertToGrams(ing.quantity, ing.unit);
 
       const cachedProduct = await prisma.pricingProduct.findFirst({
@@ -131,10 +115,19 @@ class PricingCalculatorService {
 
     const laborCost = rule.laborCost * numberOfUnits;
 
-    const cmvPercent = rule.cmvPercent;
-    const cmvValue = costAfterFactor * (cmvPercent / 100);
+    const capsuleCostUnit = rule.capsuleCost ?? 0;
+    const capsuleCostTotal = capsuleCostUnit * numberOfUnits;
 
-    let subtotal = costAfterFactor + laborCost + cmvValue;
+    const excipientPercent = rule.excipientPercent ?? 0;
+    const excipientCost = rawMaterialCost * (excipientPercent / 100);
+
+    const packagingCost = rule.packagingCost ?? 0;
+
+    const cmvPercent = rule.cmvPercent;
+    const baseForCmv = costAfterFactor + laborCost + capsuleCostTotal + excipientCost + packagingCost;
+    const cmvValue = baseForCmv * (cmvPercent / 100);
+
+    let subtotal = costAfterFactor + laborCost + capsuleCostTotal + excipientCost + packagingCost + cmvValue;
 
     const adjustmentPercent = rule.adjustmentPercent;
     const adjustmentFixed = rule.adjustmentFixed;
@@ -156,6 +149,9 @@ class PricingCalculatorService {
       `💰 *Custo matéria-prima:* R$ ${rawMaterialCost.toFixed(2)}`,
       `📊 *Fator (${factorType}):* ${factorApplied.toFixed(2)}x → R$ ${costAfterFactor.toFixed(2)}`,
       `👨‍🔬 *Mão de obra:* R$ ${laborCost.toFixed(2)} (${numberOfUnits} un × R$ ${rule.laborCost.toFixed(2)})`,
+      capsuleCostTotal > 0 ? `💊 *Cápsulas:* R$ ${capsuleCostTotal.toFixed(2)} (${numberOfUnits} un × R$ ${capsuleCostUnit.toFixed(2)})` : '',
+      excipientCost > 0 ? `🧂 *Excipiente (${excipientPercent}%):* R$ ${excipientCost.toFixed(2)}` : '',
+      packagingCost > 0 ? `📦 *Embalagem:* R$ ${packagingCost.toFixed(2)}` : '',
       `📈 *CMV (${cmvPercent}%):* R$ ${cmvValue.toFixed(2)}`,
       adjustmentTotal !== 0 ? `🔧 *Ajuste:* R$ ${adjustmentTotal.toFixed(2)}` : '',
       ``,
@@ -169,6 +165,9 @@ class PricingCalculatorService {
       factorApplied,
       factorType,
       laborCost,
+      capsuleCostTotal,
+      excipientCost,
+      packagingCost,
       cmvPercent,
       finalPrice,
     }, 'Quote calculated');
@@ -181,6 +180,11 @@ class PricingCalculatorService {
       factorType,
       costAfterFactor,
       laborCost,
+      capsuleCostUnit,
+      capsuleCostTotal,
+      excipientPercent,
+      excipientCost,
+      packagingCost,
       cmvPercent,
       cmvValue,
       adjustmentPercent,
@@ -216,9 +220,39 @@ class PricingCalculatorService {
       case 'µg': return quantity / 1000000;
       case 'ml': return quantity;
       case 'l': return quantity * 1000;
+      case 'ui':
       case 'g':
       default: return quantity;
     }
+  }
+
+  private emptyResult(numberOfUnits: number, error: string): PricingResult {
+    return {
+      success: false,
+      ingredients: [],
+      rawMaterialCost: 0,
+      factorApplied: 0,
+      factorType: 'none',
+      costAfterFactor: 0,
+      laborCost: 0,
+      capsuleCostUnit: 0,
+      capsuleCostTotal: 0,
+      excipientPercent: 0,
+      excipientCost: 0,
+      packagingCost: 0,
+      cmvPercent: 0,
+      cmvValue: 0,
+      adjustmentPercent: 0,
+      adjustmentFixed: 0,
+      adjustmentTotal: 0,
+      subtotal: 0,
+      minimumPrice: 0,
+      finalPrice: 0,
+      numberOfUnits,
+      ruleName: '',
+      breakdown: '',
+      error,
+    };
   }
 }
 

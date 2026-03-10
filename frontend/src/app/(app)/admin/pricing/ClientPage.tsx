@@ -28,6 +28,9 @@ interface PricingRule {
     cmvPercent: number;
     adjustmentPercent: number;
     adjustmentFixed: number;
+    capsuleCost: number;
+    excipientPercent: number;
+    packagingCost: number;
     isActive: boolean;
     tiers: PricingTier[];
 }
@@ -57,6 +60,11 @@ interface SimResult {
     factorType: string;
     costAfterFactor: number;
     laborCost: number;
+    capsuleCostUnit: number;
+    capsuleCostTotal: number;
+    excipientPercent: number;
+    excipientCost: number;
+    packagingCost: number;
     cmvPercent: number;
     cmvValue: number;
     adjustmentTotal: number;
@@ -70,21 +78,27 @@ interface SimResult {
 }
 
 const DEFAULT_RULE: PricingRule = {
-    name: 'Padrão',
+    name: 'Padrão GFarma',
     type: 'blend',
     fixedFactor: 2.5,
-    laborCost: 45,
-    minimumPrice: 0,
-    cmvPercent: 20,
+    laborCost: 29,
+    minimumPrice: 80,
+    cmvPercent: 30,
     adjustmentPercent: 0,
     adjustmentFixed: 0,
+    capsuleCost: 0.08,
+    excipientPercent: 15,
+    packagingCost: 5,
     isActive: true,
     tiers: [
-        { costFrom: 0, costTo: 10, factor: 3.5, sortOrder: 0 },
-        { costFrom: 10.01, costTo: 50, factor: 2.8, sortOrder: 1 },
-        { costFrom: 50.01, costTo: 150, factor: 2.2, sortOrder: 2 },
-        { costFrom: 150.01, costTo: 500, factor: 1.8, sortOrder: 3 },
-        { costFrom: 500.01, costTo: 0, factor: 1.5, sortOrder: 4 },
+        { costFrom: 0, costTo: 5, factor: 4.0, sortOrder: 0 },
+        { costFrom: 5.01, costTo: 15, factor: 3.5, sortOrder: 1 },
+        { costFrom: 15.01, costTo: 40, factor: 3.0, sortOrder: 2 },
+        { costFrom: 40.01, costTo: 80, factor: 2.5, sortOrder: 3 },
+        { costFrom: 80.01, costTo: 150, factor: 2.2, sortOrder: 4 },
+        { costFrom: 150.01, costTo: 300, factor: 1.8, sortOrder: 5 },
+        { costFrom: 300.01, costTo: 600, factor: 1.5, sortOrder: 6 },
+        { costFrom: 600.01, costTo: 0, factor: 1.3, sortOrder: 7 },
     ],
 };
 
@@ -427,14 +441,23 @@ function RulesTab({ rules, editingRule, setEditingRule, saveRule, deleteRule, sa
                                             {rule.type === 'blend' ? 'Blend' : 'Fator Fixo'}
                                         </span>
                                     </div>
-                                    <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-foreground/50">
+                                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground/50">
                                         <span className="flex items-center gap-1.5">
                                             <TrendingUp className="w-3.5 h-3.5" />
                                             {rule.type === 'blend' ? `${rule.tiers?.length || 0} faixas` : `${rule.fixedFactor}x`}
                                         </span>
                                         <span className="flex items-center gap-1.5">
                                             <Wrench className="w-3.5 h-3.5" />
-                                            R$ {rule.laborCost.toFixed(2)}
+                                            MO R$ {rule.laborCost.toFixed(2)}
+                                        </span>
+                                        <span className="flex items-center gap-1">
+                                            💊 R$ {(rule.capsuleCost ?? 0).toFixed(2)}/un
+                                        </span>
+                                        <span className="flex items-center gap-1">
+                                            🧂 Exc {(rule.excipientPercent ?? 0)}%
+                                        </span>
+                                        <span className="flex items-center gap-1">
+                                            📦 R$ {(rule.packagingCost ?? 0).toFixed(2)}
                                         </span>
                                         <span className="flex items-center gap-1.5">
                                             <Percent className="w-3.5 h-3.5" />
@@ -600,6 +623,48 @@ function RuleEditor({ rule, setRule, onSave, saving, onCancel }: {
                         data-testid="input-minimum-price"
                     />
                 </FieldGroup>
+            </div>
+
+            <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/10 mb-5">
+                <div className="flex items-center gap-2 mb-3">
+                    <FlaskConical className="w-4 h-4 text-blue-500" />
+                    <h3 className="text-sm font-semibold text-foreground">Custos de Produção (Fórmula Certa)</h3>
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                    <FieldGroup label="Custo por Cápsula (R$)" hint="Preço unitário da cápsula/sachê">
+                        <input
+                            type="number"
+                            step="0.01"
+                            value={local.capsuleCost}
+                            onChange={e => updateField('capsuleCost', parseFloat(e.target.value) || 0)}
+                            className={inputClass}
+                            data-testid="input-capsule-cost"
+                        />
+                    </FieldGroup>
+                    <FieldGroup label="Excipiente (%)" hint="% sobre custo de ingredientes (QSP)">
+                        <div className="relative">
+                            <input
+                                type="number"
+                                step="1"
+                                value={local.excipientPercent}
+                                onChange={e => updateField('excipientPercent', parseFloat(e.target.value) || 0)}
+                                className={inputClass}
+                                data-testid="input-excipient-percent"
+                            />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/30 text-sm">%</span>
+                        </div>
+                    </FieldGroup>
+                    <FieldGroup label="Embalagem (R$)" hint="Custo fixo de embalagem por fórmula">
+                        <input
+                            type="number"
+                            step="0.01"
+                            value={local.packagingCost}
+                            onChange={e => updateField('packagingCost', parseFloat(e.target.value) || 0)}
+                            className={inputClass}
+                            data-testid="input-packaging-cost"
+                        />
+                    </FieldGroup>
+                </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4 mb-5">
@@ -1027,9 +1092,27 @@ function SimulatorTab({ ingredients, setIngredients, units, setUnits, result, si
                                     value={result.costAfterFactor}
                                 />
                                 <ResultLine
-                                    label={`Mão de obra (${result.numberOfUnits} un)`}
+                                    label={`Mão de obra (${result.numberOfUnits} un × R$ ${(result.laborCost / result.numberOfUnits).toFixed(2)})`}
                                     value={result.laborCost}
                                 />
+                                {result.capsuleCostTotal > 0 && (
+                                    <ResultLine
+                                        label={`💊 Cápsulas (${result.numberOfUnits} un × R$ ${result.capsuleCostUnit.toFixed(2)})`}
+                                        value={result.capsuleCostTotal}
+                                    />
+                                )}
+                                {result.excipientCost > 0 && (
+                                    <ResultLine
+                                        label={`🧂 Excipiente QSP (${result.excipientPercent}%)`}
+                                        value={result.excipientCost}
+                                    />
+                                )}
+                                {result.packagingCost > 0 && (
+                                    <ResultLine
+                                        label="📦 Embalagem"
+                                        value={result.packagingCost}
+                                    />
+                                )}
                                 <ResultLine
                                     label={`CMV (${result.cmvPercent}%)`}
                                     value={result.cmvValue}

@@ -583,6 +583,56 @@ async function main() {
     await seedEmpresaPadrao();
     await seedGFarma();
 
+    // ===== PRICING MODULE =====
+    console.log('\n  Seeding pricing data for GFarma...');
+
+    const existingRule = await prisma.pricingRule.findFirst({ where: { tenantId: gfarma.id } });
+    if (!existingRule) {
+        const pricingRule = await prisma.pricingRule.create({
+            data: {
+                tenantId: gfarma.id, name: 'Padrão GFarma', type: 'blend', fixedFactor: 2.5,
+                laborCost: 29, minimumPrice: 80, cmvPercent: 30, capsuleCost: 0.08,
+                excipientPercent: 15, packagingCost: 5, adjustmentPercent: 0, adjustmentFixed: 0, isActive: true,
+            },
+        });
+        const blendTiers = [
+            { costFrom: 0, costTo: 5, factor: 4.0, sortOrder: 0 },
+            { costFrom: 5.01, costTo: 15, factor: 3.5, sortOrder: 1 },
+            { costFrom: 15.01, costTo: 40, factor: 3.0, sortOrder: 2 },
+            { costFrom: 40.01, costTo: 80, factor: 2.5, sortOrder: 3 },
+            { costFrom: 80.01, costTo: 150, factor: 2.2, sortOrder: 4 },
+            { costFrom: 150.01, costTo: 300, factor: 1.8, sortOrder: 5 },
+            { costFrom: 300.01, costTo: 600, factor: 1.5, sortOrder: 6 },
+            { costFrom: 600.01, costTo: 0, factor: 1.3, sortOrder: 7 },
+        ];
+        for (const t of blendTiers) {
+            await prisma.pricingTier.create({ data: { pricingRuleId: pricingRule.id, ...t } });
+        }
+        console.log('  Pricing rule: Padrão GFarma (8 blend tiers)');
+    }
+
+    const existingProducts = await prisma.pricingProduct.count({ where: { tenantId: gfarma.id } });
+    if (existingProducts === 0) {
+        const insumos = [
+            { name: 'Vitamina C', costPerGram: 0.08, category: 'Vitaminas' },
+            { name: 'Vitamina D3', costPerGram: 15.00, category: 'Vitaminas' },
+            { name: 'Vitamina B12', costPerGram: 45.00, category: 'Vitaminas' },
+            { name: 'Zinco Quelato', costPerGram: 0.18, category: 'Minerais' },
+            { name: 'Magnésio Bisglicinato', costPerGram: 0.22, category: 'Minerais' },
+            { name: 'Selênio Quelato', costPerGram: 2.50, category: 'Minerais' },
+            { name: 'L-Triptofano', costPerGram: 0.45, category: 'Aminoácidos' },
+            { name: 'Melatonina', costPerGram: 25.00, category: 'Hormônios' },
+            { name: 'CoQ10', costPerGram: 4.50, category: 'Antioxidantes' },
+            { name: 'Ashwagandha', costPerGram: 0.35, category: 'Fitoterápicos' },
+        ];
+        for (const ins of insumos) {
+            await prisma.pricingProduct.create({
+                data: { tenantId: gfarma.id, name: ins.name, costPerGram: ins.costPerGram, unit: 'g', category: ins.category, isActive: true, lastSyncedAt: new Date() },
+            });
+        }
+        console.log('  ' + insumos.length + ' pricing products seeded');
+    }
+
     console.log('\n===========================================');
     console.log('  Seed concluido!');
     console.log('===========================================');

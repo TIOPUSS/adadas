@@ -31,6 +31,8 @@ router.post('/rules', async (req: AuthRequest, res: Response) => {
   try {
     const { id, name, type, fixedFactor, laborCost, minimumPrice, cmvPercent, adjustmentPercent, adjustmentFixed, isActive, tiers } = req.body;
 
+    const { capsuleCost, excipientPercent, packagingCost } = req.body;
+
     const validType = ['fixed', 'blend'].includes(type) ? type : 'blend';
     const validFactor = Math.max(0.1, Math.min(fixedFactor ?? 2.5, 100));
     const validLabor = Math.max(0, laborCost ?? 45);
@@ -38,6 +40,9 @@ router.post('/rules', async (req: AuthRequest, res: Response) => {
     const validCmv = Math.max(0, Math.min(cmvPercent ?? 20, 100));
     const validAdjPercent = Math.max(-100, Math.min(adjustmentPercent ?? 0, 1000));
     const validAdjFixed = adjustmentFixed ?? 0;
+    const validCapsuleCost = Math.max(0, capsuleCost ?? 0.08);
+    const validExcipientPercent = Math.max(0, Math.min(excipientPercent ?? 15, 100));
+    const validPackagingCost = Math.max(0, packagingCost ?? 5);
 
     const ruleData = {
       tenantId: user.tenantId,
@@ -49,6 +54,9 @@ router.post('/rules', async (req: AuthRequest, res: Response) => {
       cmvPercent: validCmv,
       adjustmentPercent: validAdjPercent,
       adjustmentFixed: validAdjFixed,
+      capsuleCost: validCapsuleCost,
+      excipientPercent: validExcipientPercent,
+      packagingCost: validPackagingCost,
       isActive: isActive ?? true,
     };
 
@@ -270,20 +278,26 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
           name: 'Padrão Farmácia',
           type: 'blend',
           fixedFactor: 2.5,
-          laborCost: 45,
-          minimumPrice: 35,
-          cmvPercent: 20,
+          laborCost: 29,
+          minimumPrice: 80,
+          cmvPercent: 30,
+          capsuleCost: 0.08,
+          excipientPercent: 15,
+          packagingCost: 5,
           adjustmentPercent: 0,
           adjustmentFixed: 0,
           isActive: true,
         },
       });
       const defaultTiers = [
-        { costFrom: 0, costTo: 10, factor: 3.5, sortOrder: 0 },
-        { costFrom: 10.01, costTo: 50, factor: 2.8, sortOrder: 1 },
-        { costFrom: 50.01, costTo: 150, factor: 2.2, sortOrder: 2 },
-        { costFrom: 150.01, costTo: 500, factor: 1.8, sortOrder: 3 },
-        { costFrom: 500.01, costTo: 0, factor: 1.5, sortOrder: 4 },
+        { costFrom: 0, costTo: 5, factor: 4.0, sortOrder: 0 },
+        { costFrom: 5.01, costTo: 15, factor: 3.5, sortOrder: 1 },
+        { costFrom: 15.01, costTo: 40, factor: 3.0, sortOrder: 2 },
+        { costFrom: 40.01, costTo: 80, factor: 2.5, sortOrder: 3 },
+        { costFrom: 80.01, costTo: 150, factor: 2.2, sortOrder: 4 },
+        { costFrom: 150.01, costTo: 300, factor: 1.8, sortOrder: 5 },
+        { costFrom: 300.01, costTo: 600, factor: 1.5, sortOrder: 6 },
+        { costFrom: 600.01, costTo: 0, factor: 1.3, sortOrder: 7 },
       ];
       for (const t of defaultTiers) {
         await prisma.pricingTier.create({
