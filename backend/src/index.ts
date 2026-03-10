@@ -86,10 +86,8 @@ app.get('/dl/:filename', (_req, res) => {
   const fs = require('fs');
   const fname = _req.params.filename;
   const allowed: Record<string, { dir: string; ct: string }> = {
-    'install-fc.ps1': { dir: 'fc-agent/scripts/install-remoto.ps1', ct: 'text/plain; charset=utf-8' },
-    'node-win.zip': { dir: 'fc-agent/node-win.zip', ct: 'application/zip' },
-    'products.js': { dir: 'fc-agent/dist/routes/products.js', ct: 'application/javascript' },
-    'orders.js': { dir: 'fc-agent/dist/routes/orders.js', ct: 'application/javascript' },
+    'install-fc.ps1': { dir: 'public/dl/install-fc.ps1', ct: 'text/plain; charset=utf-8' },
+    'install-fc.sh': { dir: 'public/dl/install-fc.sh', ct: 'text/plain; charset=utf-8' },
   };
   const entry = allowed[fname];
   if (!entry) return res.status(404).send('Not found');
