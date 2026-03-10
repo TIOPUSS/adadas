@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict rQECNdgnaUHetuCSrWlpd90AjqW6AD3oqwxV6iQk6eln8kHnHS4w9kO30kHq4HC
+\restrict xmBoeDMagBiTq3DFRIIRNMVQeRhbInzOR2De1e3WD4phN5mMBvNgtTwxwTj3Kyl
 
 -- Dumped from database version 16.10
 -- Dumped by pg_dump version 16.10
@@ -1007,7 +1007,8 @@ CREATE TABLE public.pricing_products (
     "isActive" boolean DEFAULT true NOT NULL,
     "lastSyncedAt" timestamp(3) without time zone,
     "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    "updatedAt" timestamp(3) without time zone NOT NULL
+    "updatedAt" timestamp(3) without time zone NOT NULL,
+    "stockGrams" double precision
 );
 
 
@@ -1377,7 +1378,7 @@ COPY pgboss.subscription (event, name, created_on, updated_on) FROM stdin;
 --
 
 COPY pgboss.version (version, maintained_on, cron_on, monitored_on) FROM stdin;
-24	2026-03-10 12:23:27.68613+00	2026-03-10 12:24:27.694623+00	\N
+24	2026-03-10 12:32:43.844015+00	2026-03-10 12:33:13.85468+00	\N
 \.
 
 
@@ -1940,84 +1941,84 @@ d97aafbe-0a7b-423d-aa84-aa4c1cef6727	9475fc50-abed-4cff-bb42-5159fbb03abc	Analis
 -- Data for Name: pricing_products; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.pricing_products (id, "tenantId", "fcCode", name, "costPerGram", unit, category, "isActive", "lastSyncedAt", "createdAt", "updatedAt") FROM stdin;
-8ef35814-0353-45e4-9c10-67a5cfd8323b	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina C (Ácido Ascórbico)	0.08	g	Vitaminas	t	2026-03-10 02:11:02.91	2026-03-10 02:11:02.911	2026-03-10 02:11:02.911
-91871e24-cb8b-480b-9171-f78cd17899a0	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina D3 (Colecalciferol)	15	g	Vitaminas	t	2026-03-10 02:11:02.915	2026-03-10 02:11:02.916	2026-03-10 02:11:02.916
-f0af8397-91ac-4d5a-bed3-be7c1a706eb1	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina B12 (Cianocobalamina)	45	g	Vitaminas	t	2026-03-10 02:11:02.919	2026-03-10 02:11:02.92	2026-03-10 02:11:02.92
-084d341f-2e9f-45c7-974c-b6ac5e754a38	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina E (Acetato de Tocoferol)	0.25	g	Vitaminas	t	2026-03-10 02:11:02.923	2026-03-10 02:11:02.923	2026-03-10 02:11:02.923
-6e726ff6-387b-4f58-be42-9eeeddb9f7e2	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina B6 (Piridoxina)	0.35	g	Vitaminas	t	2026-03-10 02:11:02.926	2026-03-10 02:11:02.927	2026-03-10 02:11:02.927
-f1634a2b-4a0e-429d-bbec-c38f21132171	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina B1 (Tiamina)	0.4	g	Vitaminas	t	2026-03-10 02:11:02.929	2026-03-10 02:11:02.93	2026-03-10 02:11:02.93
-1b5a5af5-b892-41e5-96f3-d8e8f8cab1d4	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina B2 (Riboflavina)	0.55	g	Vitaminas	t	2026-03-10 02:11:02.932	2026-03-10 02:11:02.933	2026-03-10 02:11:02.933
-5189665c-3970-439a-8a6b-bf7a9bc18b2c	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Fólico	1.2	g	Vitaminas	t	2026-03-10 02:11:02.936	2026-03-10 02:11:02.937	2026-03-10 02:11:02.937
-1417f773-df20-4123-bee5-dc2bd7e50572	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Biotina	18	g	Vitaminas	t	2026-03-10 02:11:02.939	2026-03-10 02:11:02.94	2026-03-10 02:11:02.94
-f0f6e4ff-8997-44dd-b7d0-b25f5a4a8b83	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina K2 (MK-7)	85	g	Vitaminas	t	2026-03-10 02:11:02.942	2026-03-10 02:11:02.943	2026-03-10 02:11:02.943
-5757dc61-3507-4bef-9a59-f87e9a99d565	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Zinco Quelato	0.18	g	Minerais	t	2026-03-10 02:11:02.945	2026-03-10 02:11:02.946	2026-03-10 02:11:02.946
-71ce251c-0c53-4d63-b88a-fad5c21c3002	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Magnésio Quelato (Bisglicinato)	0.22	g	Minerais	t	2026-03-10 02:11:02.948	2026-03-10 02:11:02.949	2026-03-10 02:11:02.949
-e1c32a60-24fb-4663-9d8d-241c804000a4	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Magnésio Dimalato	0.15	g	Minerais	t	2026-03-10 02:11:02.951	2026-03-10 02:11:02.952	2026-03-10 02:11:02.952
-3178abfd-e64b-40cc-89b9-91e334ac6d88	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Selênio Quelato	2.5	g	Minerais	t	2026-03-10 02:11:02.954	2026-03-10 02:11:02.955	2026-03-10 02:11:02.955
-5143fae5-a27c-4a3a-9630-6787a226c009	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cálcio Citrato	0.05	g	Minerais	t	2026-03-10 02:11:02.957	2026-03-10 02:11:02.958	2026-03-10 02:11:02.958
-95ee11be-07d5-479e-bf14-ff7c5380d50f	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ferro Quelato (Bisglicinato)	0.35	g	Minerais	t	2026-03-10 02:11:02.96	2026-03-10 02:11:02.961	2026-03-10 02:11:02.961
-9cc1b28e-0e6d-4ffc-9fe2-1a85499f43c1	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cromo Picolinato	3.8	g	Minerais	t	2026-03-10 02:11:02.963	2026-03-10 02:11:02.964	2026-03-10 02:11:02.964
-ba73c03f-2076-4279-aa8c-8f9d2b53c807	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cobre Quelato	1.5	g	Minerais	t	2026-03-10 02:11:02.966	2026-03-10 02:11:02.967	2026-03-10 02:11:02.967
-e35fa064-70a7-4228-b44e-4ac33c15d184	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Manganês Quelato	0.9	g	Minerais	t	2026-03-10 02:11:02.969	2026-03-10 02:11:02.97	2026-03-10 02:11:02.97
-023e6cb2-72f3-4efd-b18a-1b2bba11eb3f	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Boro Quelato	2	g	Minerais	t	2026-03-10 02:11:02.972	2026-03-10 02:11:02.973	2026-03-10 02:11:02.973
-2d6b25b4-5ca6-409c-b8eb-4b6a69bc68e5	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Triptofano	0.45	g	Aminoácidos	t	2026-03-10 02:11:02.975	2026-03-10 02:11:02.976	2026-03-10 02:11:02.976
-7db6ad9b-0bc8-4db7-9828-b4a469d79d48	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Teanina	0.7	g	Aminoácidos	t	2026-03-10 02:11:02.979	2026-03-10 02:11:02.979	2026-03-10 02:11:02.979
-c8cb2063-4498-40a6-a7ba-223c5ab1b1d1	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Carnitina	0.4	g	Aminoácidos	t	2026-03-10 02:11:02.981	2026-03-10 02:11:02.982	2026-03-10 02:11:02.982
-e9fc2382-33cf-4f3f-b756-2d4400730b9e	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Taurina	0.12	g	Aminoácidos	t	2026-03-10 02:11:02.984	2026-03-10 02:11:02.985	2026-03-10 02:11:02.985
-a58264b2-5f48-4925-81f7-eac74531118b	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	N-Acetil-Cisteína (NAC)	0.35	g	Aminoácidos	t	2026-03-10 02:11:02.987	2026-03-10 02:11:02.988	2026-03-10 02:11:02.988
-66c220cc-d6a8-4607-a55e-c84f62f0ef42	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Glutamina	0.1	g	Aminoácidos	t	2026-03-10 02:11:02.99	2026-03-10 02:11:02.991	2026-03-10 02:11:02.991
-7a566063-4504-47dd-b68e-a72fd8e9ed0e	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Lisina	0.15	g	Aminoácidos	t	2026-03-10 02:11:02.996	2026-03-10 02:11:02.997	2026-03-10 02:11:02.997
-07080f94-dd5e-407c-9a72-086e4c12fc4c	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	GABA	0.3	g	Aminoácidos	t	2026-03-10 02:11:02.999	2026-03-10 02:11:03	2026-03-10 02:11:03
-7210f41a-fb45-420e-b326-be70e945b200	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ashwagandha (Extrato Seco)	0.35	g	Fitoterápicos	t	2026-03-10 02:11:03.003	2026-03-10 02:11:03.003	2026-03-10 02:11:03.003
-1c881d5a-24df-4418-aa21-b48d54213c34	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Curcumina 95%	0.8	g	Fitoterápicos	t	2026-03-10 02:11:03.006	2026-03-10 02:11:03.007	2026-03-10 02:11:03.007
-702cb076-98ba-4dd0-9e3c-d82a13f56a4f	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Resveratrol	3.5	g	Fitoterápicos	t	2026-03-10 02:11:03.01	2026-03-10 02:11:03.01	2026-03-10 02:11:03.01
-bb9429d3-d5b6-41d6-9497-f4055a0608ea	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Silimarina 80%	0.6	g	Fitoterápicos	t	2026-03-10 02:11:03.013	2026-03-10 02:11:03.014	2026-03-10 02:11:03.014
-79f21656-6b94-41dc-b424-d6842a81bdcc	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Berberina HCl	0.9	g	Fitoterápicos	t	2026-03-10 02:11:03.016	2026-03-10 02:11:03.017	2026-03-10 02:11:03.017
-866077f0-1032-4543-9c27-5f3d9863c501	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ginkgo Biloba (Extrato Seco)	0.45	g	Fitoterápicos	t	2026-03-10 02:11:03.019	2026-03-10 02:11:03.02	2026-03-10 02:11:03.02
-ca900331-fa9c-403a-8753-1be3b78e1995	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Tribulus Terrestris	0.25	g	Fitoterápicos	t	2026-03-10 02:11:03.022	2026-03-10 02:11:03.022	2026-03-10 02:11:03.022
-194acde5-0517-4115-9a5d-2834b1a4c60f	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Rhodiola Rosea	1.2	g	Fitoterápicos	t	2026-03-10 02:11:03.025	2026-03-10 02:11:03.025	2026-03-10 02:11:03.025
-9041c9b6-6e56-4e5a-a6f5-b794982cc803	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Passiflora (Extrato Seco)	0.3	g	Fitoterápicos	t	2026-03-10 02:11:03.027	2026-03-10 02:11:03.028	2026-03-10 02:11:03.028
-3de146d1-7dab-411d-a1ba-88486e059845	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Valeriana (Extrato Seco)	0.28	g	Fitoterápicos	t	2026-03-10 02:11:03.031	2026-03-10 02:11:03.032	2026-03-10 02:11:03.032
-d8399917-2cc7-471f-a1f8-714aea752a7a	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Saw Palmetto	0.85	g	Fitoterápicos	t	2026-03-10 02:11:03.034	2026-03-10 02:11:03.035	2026-03-10 02:11:03.035
-682dc2f7-bd85-4e9b-b3a6-5aad18a70bad	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Equinácea (Extrato Seco)	0.55	g	Fitoterápicos	t	2026-03-10 02:11:03.037	2026-03-10 02:11:03.038	2026-03-10 02:11:03.038
-9495b271-a83f-4b54-8377-00c64c40be60	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Melatonina	25	g	Hormônios	t	2026-03-10 02:11:03.041	2026-03-10 02:11:03.042	2026-03-10 02:11:03.042
-ff227c87-2921-45ac-9c8d-40493b83fb70	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	DHEA	12	g	Hormônios	t	2026-03-10 02:11:03.044	2026-03-10 02:11:03.045	2026-03-10 02:11:03.045
-2bf80ee6-f3c2-431d-bbc2-6896590358fb	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Pregnenolona	35	g	Hormônios	t	2026-03-10 02:11:03.047	2026-03-10 02:11:03.048	2026-03-10 02:11:03.048
-3634417b-7d08-474d-9553-5f692c7e4c31	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Coenzima Q10 (CoQ10)	4.5	g	Antioxidantes	t	2026-03-10 02:11:03.05	2026-03-10 02:11:03.051	2026-03-10 02:11:03.051
-dc6baab2-64a3-48d6-96d4-68d02fc29408	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Alfa-Lipóico (ALA)	0.65	g	Antioxidantes	t	2026-03-10 02:11:03.053	2026-03-10 02:11:03.054	2026-03-10 02:11:03.054
-4b29f840-8e52-44f1-99fb-c19d048faeb7	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	PQQ (Pirroloquinolina Quinona)	120	g	Antioxidantes	t	2026-03-10 02:11:03.057	2026-03-10 02:11:03.058	2026-03-10 02:11:03.058
-5f3655a4-3e6a-4f6f-8774-7d8172cb8f19	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Astaxantina	15	g	Antioxidantes	t	2026-03-10 02:11:03.06	2026-03-10 02:11:03.061	2026-03-10 02:11:03.061
-1913fcc1-b46d-464b-a1c0-d59640e3b120	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Luteína	8	g	Antioxidantes	t	2026-03-10 02:11:03.063	2026-03-10 02:11:03.064	2026-03-10 02:11:03.064
-0279660e-9e98-4fae-8fda-d8a5157b6fa5	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Licopeno	12	g	Antioxidantes	t	2026-03-10 02:11:03.066	2026-03-10 02:11:03.067	2026-03-10 02:11:03.067
-6474f035-0001-41a9-b754-ecf37ea45138	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ômega 3 (EPA/DHA)	0.08	g	Ácidos Graxos	t	2026-03-10 02:11:03.069	2026-03-10 02:11:03.07	2026-03-10 02:11:03.07
-ce2fde4c-f662-4642-afda-1db1ca81a350	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Óleo de Prímula	0.06	g	Ácidos Graxos	t	2026-03-10 02:11:03.072	2026-03-10 02:11:03.073	2026-03-10 02:11:03.073
-5d050910-5ae3-4c28-8e55-9216f5e83e51	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Óleo de Coco (TCM)	0.04	g	Ácidos Graxos	t	2026-03-10 02:11:03.075	2026-03-10 02:11:03.076	2026-03-10 02:11:03.076
-cc31dda7-7ab8-4e49-9871-cabb42466a36	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Lactobacillus Acidophilus	3	g	Probióticos	t	2026-03-10 02:11:03.078	2026-03-10 02:11:03.079	2026-03-10 02:11:03.079
-d8dbe4d6-292c-4a7c-a2c9-df51fed8cc5b	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Lactobacillus Rhamnosus	3.5	g	Probióticos	t	2026-03-10 02:11:03.081	2026-03-10 02:11:03.082	2026-03-10 02:11:03.082
-b3fe41fb-140c-41e2-aeb3-430e33b068dc	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Bifidobacterium Lactis	4	g	Probióticos	t	2026-03-10 02:11:03.084	2026-03-10 02:11:03.085	2026-03-10 02:11:03.085
-17cf397a-f476-402f-b645-02f0ed0c7a55	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Saccharomyces Boulardii	2.8	g	Probióticos	t	2026-03-10 02:11:03.087	2026-03-10 02:11:03.088	2026-03-10 02:11:03.088
-9222171c-bf31-4d2a-9892-04a477491f60	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Colágeno Tipo II	1.2	g	Proteínas	t	2026-03-10 02:11:03.091	2026-03-10 02:11:03.091	2026-03-10 02:11:03.091
-368ea012-2b8a-4f4c-8b71-8e62eee3caed	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Colágeno Hidrolisado (Verisol)	0.18	g	Proteínas	t	2026-03-10 02:11:03.094	2026-03-10 02:11:03.095	2026-03-10 02:11:03.095
-a8af04a0-7db6-43af-9300-c1da4418aee1	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	UC-II (Colágeno Não Desnaturado)	35	g	Proteínas	t	2026-03-10 02:11:03.097	2026-03-10 02:11:03.098	2026-03-10 02:11:03.098
-99611cfa-8244-452c-a13a-a50b8502b5f3	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Piracetam	0.12	g	Nootrópicos	t	2026-03-10 02:11:03.1	2026-03-10 02:11:03.101	2026-03-10 02:11:03.101
-db185136-9535-4094-8ec8-d6c7654f6f79	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Aniracetam	0.85	g	Nootrópicos	t	2026-03-10 02:11:03.103	2026-03-10 02:11:03.104	2026-03-10 02:11:03.104
-c7e365d4-64ce-4127-9e76-96bb2d1be179	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Fosfatidilserina	3.5	g	Nootrópicos	t	2026-03-10 02:11:03.106	2026-03-10 02:11:03.106	2026-03-10 02:11:03.106
-fbfb2b92-6100-4795-9cc2-f5fa49bae06a	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Citicolina (CDP-Colina)	2.8	g	Nootrópicos	t	2026-03-10 02:11:03.109	2026-03-10 02:11:03.109	2026-03-10 02:11:03.109
-bf7ea46b-92e4-4e43-b2c3-493b46d880ee	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Alpha-GPC	2.2	g	Nootrópicos	t	2026-03-10 02:11:03.112	2026-03-10 02:11:03.113	2026-03-10 02:11:03.113
-27a29ed3-bdf4-4579-9005-292cb3925339	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Hialurônico	45	g	Dermatológicos	t	2026-03-10 02:11:03.115	2026-03-10 02:11:03.115	2026-03-10 02:11:03.115
-7236e9e5-26d0-4f7d-ae12-ae78b5ba024e	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Tranexâmico	1.8	g	Dermatológicos	t	2026-03-10 02:11:03.117	2026-03-10 02:11:03.118	2026-03-10 02:11:03.118
-1571fd1b-b6cf-44cb-abff-a226c6584430	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Glicólico	0.25	g	Dermatológicos	t	2026-03-10 02:11:03.12	2026-03-10 02:11:03.121	2026-03-10 02:11:03.121
-ac6b1638-eb5e-4651-9bc0-1ec5d30c36c7	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Niacinamida	0.3	g	Dermatológicos	t	2026-03-10 02:11:03.123	2026-03-10 02:11:03.123	2026-03-10 02:11:03.123
-b69f5f2b-bad2-43b6-9da0-6f2f4024b678	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Kójico	0.9	g	Dermatológicos	t	2026-03-10 02:11:03.125	2026-03-10 02:11:03.126	2026-03-10 02:11:03.126
-f8ea8a12-803f-4422-8ebf-0a9ddc40cfe9	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Retinol	8	g	Dermatológicos	t	2026-03-10 02:11:03.129	2026-03-10 02:11:03.13	2026-03-10 02:11:03.13
-a0870d70-3f0c-4519-bfa6-d99be56216c7	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Celulose Microcristalina	0.02	g	Excipientes	t	2026-03-10 02:11:03.134	2026-03-10 02:11:03.135	2026-03-10 02:11:03.135
-9edf4f09-4714-44e7-b6b4-59301d4b3a95	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Estearato de Magnésio	0.03	g	Excipientes	t	2026-03-10 02:11:03.137	2026-03-10 02:11:03.138	2026-03-10 02:11:03.138
-457a3603-1ff4-43cb-b74d-7b47753cfc9e	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Dióxido de Silício Coloidal	0.08	g	Excipientes	t	2026-03-10 02:11:03.139	2026-03-10 02:11:03.14	2026-03-10 02:11:03.14
-a9c592e8-c703-4e91-bf9b-ecf09ac29f4c	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Amido de Milho	0.01	g	Excipientes	t	2026-03-10 02:11:03.142	2026-03-10 02:11:03.143	2026-03-10 02:11:03.143
-263d6afc-30d8-42e0-9c65-711520bc9bc7	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cápsula Gelatinosa Tamanho 0	0.08	un	Excipientes	t	2026-03-10 02:11:03.146	2026-03-10 02:11:03.146	2026-03-10 02:11:03.146
-7890405c-39d9-4cdd-89ec-cf31fba3363c	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cápsula Gelatinosa Tamanho 00	0.1	un	Excipientes	t	2026-03-10 02:11:03.149	2026-03-10 02:11:03.149	2026-03-10 02:11:03.149
-a57a4834-5641-494a-a8f3-6bf889e958c0	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cápsula Vegetal (HPMC)	0.15	un	Excipientes	t	2026-03-10 02:11:03.152	2026-03-10 02:11:03.152	2026-03-10 02:11:03.152
+COPY public.pricing_products (id, "tenantId", "fcCode", name, "costPerGram", unit, category, "isActive", "lastSyncedAt", "createdAt", "updatedAt", "stockGrams") FROM stdin;
+8ef35814-0353-45e4-9c10-67a5cfd8323b	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina C (Ácido Ascórbico)	0.08	g	Vitaminas	t	2026-03-10 02:11:02.91	2026-03-10 02:11:02.911	2026-03-10 02:11:02.911	\N
+91871e24-cb8b-480b-9171-f78cd17899a0	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina D3 (Colecalciferol)	15	g	Vitaminas	t	2026-03-10 02:11:02.915	2026-03-10 02:11:02.916	2026-03-10 02:11:02.916	\N
+f0af8397-91ac-4d5a-bed3-be7c1a706eb1	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina B12 (Cianocobalamina)	45	g	Vitaminas	t	2026-03-10 02:11:02.919	2026-03-10 02:11:02.92	2026-03-10 02:11:02.92	\N
+084d341f-2e9f-45c7-974c-b6ac5e754a38	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina E (Acetato de Tocoferol)	0.25	g	Vitaminas	t	2026-03-10 02:11:02.923	2026-03-10 02:11:02.923	2026-03-10 02:11:02.923	\N
+6e726ff6-387b-4f58-be42-9eeeddb9f7e2	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina B6 (Piridoxina)	0.35	g	Vitaminas	t	2026-03-10 02:11:02.926	2026-03-10 02:11:02.927	2026-03-10 02:11:02.927	\N
+f1634a2b-4a0e-429d-bbec-c38f21132171	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina B1 (Tiamina)	0.4	g	Vitaminas	t	2026-03-10 02:11:02.929	2026-03-10 02:11:02.93	2026-03-10 02:11:02.93	\N
+1b5a5af5-b892-41e5-96f3-d8e8f8cab1d4	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina B2 (Riboflavina)	0.55	g	Vitaminas	t	2026-03-10 02:11:02.932	2026-03-10 02:11:02.933	2026-03-10 02:11:02.933	\N
+5189665c-3970-439a-8a6b-bf7a9bc18b2c	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Fólico	1.2	g	Vitaminas	t	2026-03-10 02:11:02.936	2026-03-10 02:11:02.937	2026-03-10 02:11:02.937	\N
+1417f773-df20-4123-bee5-dc2bd7e50572	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Biotina	18	g	Vitaminas	t	2026-03-10 02:11:02.939	2026-03-10 02:11:02.94	2026-03-10 02:11:02.94	\N
+f0f6e4ff-8997-44dd-b7d0-b25f5a4a8b83	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Vitamina K2 (MK-7)	85	g	Vitaminas	t	2026-03-10 02:11:02.942	2026-03-10 02:11:02.943	2026-03-10 02:11:02.943	\N
+5757dc61-3507-4bef-9a59-f87e9a99d565	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Zinco Quelato	0.18	g	Minerais	t	2026-03-10 02:11:02.945	2026-03-10 02:11:02.946	2026-03-10 02:11:02.946	\N
+71ce251c-0c53-4d63-b88a-fad5c21c3002	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Magnésio Quelato (Bisglicinato)	0.22	g	Minerais	t	2026-03-10 02:11:02.948	2026-03-10 02:11:02.949	2026-03-10 02:11:02.949	\N
+e1c32a60-24fb-4663-9d8d-241c804000a4	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Magnésio Dimalato	0.15	g	Minerais	t	2026-03-10 02:11:02.951	2026-03-10 02:11:02.952	2026-03-10 02:11:02.952	\N
+3178abfd-e64b-40cc-89b9-91e334ac6d88	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Selênio Quelato	2.5	g	Minerais	t	2026-03-10 02:11:02.954	2026-03-10 02:11:02.955	2026-03-10 02:11:02.955	\N
+5143fae5-a27c-4a3a-9630-6787a226c009	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cálcio Citrato	0.05	g	Minerais	t	2026-03-10 02:11:02.957	2026-03-10 02:11:02.958	2026-03-10 02:11:02.958	\N
+95ee11be-07d5-479e-bf14-ff7c5380d50f	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ferro Quelato (Bisglicinato)	0.35	g	Minerais	t	2026-03-10 02:11:02.96	2026-03-10 02:11:02.961	2026-03-10 02:11:02.961	\N
+9cc1b28e-0e6d-4ffc-9fe2-1a85499f43c1	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cromo Picolinato	3.8	g	Minerais	t	2026-03-10 02:11:02.963	2026-03-10 02:11:02.964	2026-03-10 02:11:02.964	\N
+ba73c03f-2076-4279-aa8c-8f9d2b53c807	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cobre Quelato	1.5	g	Minerais	t	2026-03-10 02:11:02.966	2026-03-10 02:11:02.967	2026-03-10 02:11:02.967	\N
+e35fa064-70a7-4228-b44e-4ac33c15d184	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Manganês Quelato	0.9	g	Minerais	t	2026-03-10 02:11:02.969	2026-03-10 02:11:02.97	2026-03-10 02:11:02.97	\N
+023e6cb2-72f3-4efd-b18a-1b2bba11eb3f	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Boro Quelato	2	g	Minerais	t	2026-03-10 02:11:02.972	2026-03-10 02:11:02.973	2026-03-10 02:11:02.973	\N
+2d6b25b4-5ca6-409c-b8eb-4b6a69bc68e5	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Triptofano	0.45	g	Aminoácidos	t	2026-03-10 02:11:02.975	2026-03-10 02:11:02.976	2026-03-10 02:11:02.976	\N
+7db6ad9b-0bc8-4db7-9828-b4a469d79d48	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Teanina	0.7	g	Aminoácidos	t	2026-03-10 02:11:02.979	2026-03-10 02:11:02.979	2026-03-10 02:11:02.979	\N
+c8cb2063-4498-40a6-a7ba-223c5ab1b1d1	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Carnitina	0.4	g	Aminoácidos	t	2026-03-10 02:11:02.981	2026-03-10 02:11:02.982	2026-03-10 02:11:02.982	\N
+e9fc2382-33cf-4f3f-b756-2d4400730b9e	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Taurina	0.12	g	Aminoácidos	t	2026-03-10 02:11:02.984	2026-03-10 02:11:02.985	2026-03-10 02:11:02.985	\N
+a58264b2-5f48-4925-81f7-eac74531118b	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	N-Acetil-Cisteína (NAC)	0.35	g	Aminoácidos	t	2026-03-10 02:11:02.987	2026-03-10 02:11:02.988	2026-03-10 02:11:02.988	\N
+66c220cc-d6a8-4607-a55e-c84f62f0ef42	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Glutamina	0.1	g	Aminoácidos	t	2026-03-10 02:11:02.99	2026-03-10 02:11:02.991	2026-03-10 02:11:02.991	\N
+7a566063-4504-47dd-b68e-a72fd8e9ed0e	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	L-Lisina	0.15	g	Aminoácidos	t	2026-03-10 02:11:02.996	2026-03-10 02:11:02.997	2026-03-10 02:11:02.997	\N
+07080f94-dd5e-407c-9a72-086e4c12fc4c	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	GABA	0.3	g	Aminoácidos	t	2026-03-10 02:11:02.999	2026-03-10 02:11:03	2026-03-10 02:11:03	\N
+7210f41a-fb45-420e-b326-be70e945b200	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ashwagandha (Extrato Seco)	0.35	g	Fitoterápicos	t	2026-03-10 02:11:03.003	2026-03-10 02:11:03.003	2026-03-10 02:11:03.003	\N
+1c881d5a-24df-4418-aa21-b48d54213c34	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Curcumina 95%	0.8	g	Fitoterápicos	t	2026-03-10 02:11:03.006	2026-03-10 02:11:03.007	2026-03-10 02:11:03.007	\N
+702cb076-98ba-4dd0-9e3c-d82a13f56a4f	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Resveratrol	3.5	g	Fitoterápicos	t	2026-03-10 02:11:03.01	2026-03-10 02:11:03.01	2026-03-10 02:11:03.01	\N
+bb9429d3-d5b6-41d6-9497-f4055a0608ea	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Silimarina 80%	0.6	g	Fitoterápicos	t	2026-03-10 02:11:03.013	2026-03-10 02:11:03.014	2026-03-10 02:11:03.014	\N
+79f21656-6b94-41dc-b424-d6842a81bdcc	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Berberina HCl	0.9	g	Fitoterápicos	t	2026-03-10 02:11:03.016	2026-03-10 02:11:03.017	2026-03-10 02:11:03.017	\N
+866077f0-1032-4543-9c27-5f3d9863c501	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ginkgo Biloba (Extrato Seco)	0.45	g	Fitoterápicos	t	2026-03-10 02:11:03.019	2026-03-10 02:11:03.02	2026-03-10 02:11:03.02	\N
+ca900331-fa9c-403a-8753-1be3b78e1995	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Tribulus Terrestris	0.25	g	Fitoterápicos	t	2026-03-10 02:11:03.022	2026-03-10 02:11:03.022	2026-03-10 02:11:03.022	\N
+194acde5-0517-4115-9a5d-2834b1a4c60f	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Rhodiola Rosea	1.2	g	Fitoterápicos	t	2026-03-10 02:11:03.025	2026-03-10 02:11:03.025	2026-03-10 02:11:03.025	\N
+9041c9b6-6e56-4e5a-a6f5-b794982cc803	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Passiflora (Extrato Seco)	0.3	g	Fitoterápicos	t	2026-03-10 02:11:03.027	2026-03-10 02:11:03.028	2026-03-10 02:11:03.028	\N
+3de146d1-7dab-411d-a1ba-88486e059845	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Valeriana (Extrato Seco)	0.28	g	Fitoterápicos	t	2026-03-10 02:11:03.031	2026-03-10 02:11:03.032	2026-03-10 02:11:03.032	\N
+d8399917-2cc7-471f-a1f8-714aea752a7a	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Saw Palmetto	0.85	g	Fitoterápicos	t	2026-03-10 02:11:03.034	2026-03-10 02:11:03.035	2026-03-10 02:11:03.035	\N
+682dc2f7-bd85-4e9b-b3a6-5aad18a70bad	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Equinácea (Extrato Seco)	0.55	g	Fitoterápicos	t	2026-03-10 02:11:03.037	2026-03-10 02:11:03.038	2026-03-10 02:11:03.038	\N
+9495b271-a83f-4b54-8377-00c64c40be60	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Melatonina	25	g	Hormônios	t	2026-03-10 02:11:03.041	2026-03-10 02:11:03.042	2026-03-10 02:11:03.042	\N
+ff227c87-2921-45ac-9c8d-40493b83fb70	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	DHEA	12	g	Hormônios	t	2026-03-10 02:11:03.044	2026-03-10 02:11:03.045	2026-03-10 02:11:03.045	\N
+2bf80ee6-f3c2-431d-bbc2-6896590358fb	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Pregnenolona	35	g	Hormônios	t	2026-03-10 02:11:03.047	2026-03-10 02:11:03.048	2026-03-10 02:11:03.048	\N
+3634417b-7d08-474d-9553-5f692c7e4c31	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Coenzima Q10 (CoQ10)	4.5	g	Antioxidantes	t	2026-03-10 02:11:03.05	2026-03-10 02:11:03.051	2026-03-10 02:11:03.051	\N
+dc6baab2-64a3-48d6-96d4-68d02fc29408	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Alfa-Lipóico (ALA)	0.65	g	Antioxidantes	t	2026-03-10 02:11:03.053	2026-03-10 02:11:03.054	2026-03-10 02:11:03.054	\N
+4b29f840-8e52-44f1-99fb-c19d048faeb7	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	PQQ (Pirroloquinolina Quinona)	120	g	Antioxidantes	t	2026-03-10 02:11:03.057	2026-03-10 02:11:03.058	2026-03-10 02:11:03.058	\N
+5f3655a4-3e6a-4f6f-8774-7d8172cb8f19	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Astaxantina	15	g	Antioxidantes	t	2026-03-10 02:11:03.06	2026-03-10 02:11:03.061	2026-03-10 02:11:03.061	\N
+1913fcc1-b46d-464b-a1c0-d59640e3b120	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Luteína	8	g	Antioxidantes	t	2026-03-10 02:11:03.063	2026-03-10 02:11:03.064	2026-03-10 02:11:03.064	\N
+0279660e-9e98-4fae-8fda-d8a5157b6fa5	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Licopeno	12	g	Antioxidantes	t	2026-03-10 02:11:03.066	2026-03-10 02:11:03.067	2026-03-10 02:11:03.067	\N
+6474f035-0001-41a9-b754-ecf37ea45138	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ômega 3 (EPA/DHA)	0.08	g	Ácidos Graxos	t	2026-03-10 02:11:03.069	2026-03-10 02:11:03.07	2026-03-10 02:11:03.07	\N
+ce2fde4c-f662-4642-afda-1db1ca81a350	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Óleo de Prímula	0.06	g	Ácidos Graxos	t	2026-03-10 02:11:03.072	2026-03-10 02:11:03.073	2026-03-10 02:11:03.073	\N
+5d050910-5ae3-4c28-8e55-9216f5e83e51	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Óleo de Coco (TCM)	0.04	g	Ácidos Graxos	t	2026-03-10 02:11:03.075	2026-03-10 02:11:03.076	2026-03-10 02:11:03.076	\N
+cc31dda7-7ab8-4e49-9871-cabb42466a36	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Lactobacillus Acidophilus	3	g	Probióticos	t	2026-03-10 02:11:03.078	2026-03-10 02:11:03.079	2026-03-10 02:11:03.079	\N
+d8dbe4d6-292c-4a7c-a2c9-df51fed8cc5b	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Lactobacillus Rhamnosus	3.5	g	Probióticos	t	2026-03-10 02:11:03.081	2026-03-10 02:11:03.082	2026-03-10 02:11:03.082	\N
+b3fe41fb-140c-41e2-aeb3-430e33b068dc	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Bifidobacterium Lactis	4	g	Probióticos	t	2026-03-10 02:11:03.084	2026-03-10 02:11:03.085	2026-03-10 02:11:03.085	\N
+17cf397a-f476-402f-b645-02f0ed0c7a55	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Saccharomyces Boulardii	2.8	g	Probióticos	t	2026-03-10 02:11:03.087	2026-03-10 02:11:03.088	2026-03-10 02:11:03.088	\N
+9222171c-bf31-4d2a-9892-04a477491f60	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Colágeno Tipo II	1.2	g	Proteínas	t	2026-03-10 02:11:03.091	2026-03-10 02:11:03.091	2026-03-10 02:11:03.091	\N
+368ea012-2b8a-4f4c-8b71-8e62eee3caed	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Colágeno Hidrolisado (Verisol)	0.18	g	Proteínas	t	2026-03-10 02:11:03.094	2026-03-10 02:11:03.095	2026-03-10 02:11:03.095	\N
+a8af04a0-7db6-43af-9300-c1da4418aee1	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	UC-II (Colágeno Não Desnaturado)	35	g	Proteínas	t	2026-03-10 02:11:03.097	2026-03-10 02:11:03.098	2026-03-10 02:11:03.098	\N
+99611cfa-8244-452c-a13a-a50b8502b5f3	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Piracetam	0.12	g	Nootrópicos	t	2026-03-10 02:11:03.1	2026-03-10 02:11:03.101	2026-03-10 02:11:03.101	\N
+db185136-9535-4094-8ec8-d6c7654f6f79	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Aniracetam	0.85	g	Nootrópicos	t	2026-03-10 02:11:03.103	2026-03-10 02:11:03.104	2026-03-10 02:11:03.104	\N
+c7e365d4-64ce-4127-9e76-96bb2d1be179	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Fosfatidilserina	3.5	g	Nootrópicos	t	2026-03-10 02:11:03.106	2026-03-10 02:11:03.106	2026-03-10 02:11:03.106	\N
+fbfb2b92-6100-4795-9cc2-f5fa49bae06a	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Citicolina (CDP-Colina)	2.8	g	Nootrópicos	t	2026-03-10 02:11:03.109	2026-03-10 02:11:03.109	2026-03-10 02:11:03.109	\N
+bf7ea46b-92e4-4e43-b2c3-493b46d880ee	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Alpha-GPC	2.2	g	Nootrópicos	t	2026-03-10 02:11:03.112	2026-03-10 02:11:03.113	2026-03-10 02:11:03.113	\N
+27a29ed3-bdf4-4579-9005-292cb3925339	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Hialurônico	45	g	Dermatológicos	t	2026-03-10 02:11:03.115	2026-03-10 02:11:03.115	2026-03-10 02:11:03.115	\N
+7236e9e5-26d0-4f7d-ae12-ae78b5ba024e	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Tranexâmico	1.8	g	Dermatológicos	t	2026-03-10 02:11:03.117	2026-03-10 02:11:03.118	2026-03-10 02:11:03.118	\N
+1571fd1b-b6cf-44cb-abff-a226c6584430	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Glicólico	0.25	g	Dermatológicos	t	2026-03-10 02:11:03.12	2026-03-10 02:11:03.121	2026-03-10 02:11:03.121	\N
+ac6b1638-eb5e-4651-9bc0-1ec5d30c36c7	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Niacinamida	0.3	g	Dermatológicos	t	2026-03-10 02:11:03.123	2026-03-10 02:11:03.123	2026-03-10 02:11:03.123	\N
+b69f5f2b-bad2-43b6-9da0-6f2f4024b678	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Ácido Kójico	0.9	g	Dermatológicos	t	2026-03-10 02:11:03.125	2026-03-10 02:11:03.126	2026-03-10 02:11:03.126	\N
+f8ea8a12-803f-4422-8ebf-0a9ddc40cfe9	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Retinol	8	g	Dermatológicos	t	2026-03-10 02:11:03.129	2026-03-10 02:11:03.13	2026-03-10 02:11:03.13	\N
+a0870d70-3f0c-4519-bfa6-d99be56216c7	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Celulose Microcristalina	0.02	g	Excipientes	t	2026-03-10 02:11:03.134	2026-03-10 02:11:03.135	2026-03-10 02:11:03.135	\N
+9edf4f09-4714-44e7-b6b4-59301d4b3a95	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Estearato de Magnésio	0.03	g	Excipientes	t	2026-03-10 02:11:03.137	2026-03-10 02:11:03.138	2026-03-10 02:11:03.138	\N
+457a3603-1ff4-43cb-b74d-7b47753cfc9e	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Dióxido de Silício Coloidal	0.08	g	Excipientes	t	2026-03-10 02:11:03.139	2026-03-10 02:11:03.14	2026-03-10 02:11:03.14	\N
+a9c592e8-c703-4e91-bf9b-ecf09ac29f4c	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Amido de Milho	0.01	g	Excipientes	t	2026-03-10 02:11:03.142	2026-03-10 02:11:03.143	2026-03-10 02:11:03.143	\N
+263d6afc-30d8-42e0-9c65-711520bc9bc7	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cápsula Gelatinosa Tamanho 0	0.08	un	Excipientes	t	2026-03-10 02:11:03.146	2026-03-10 02:11:03.146	2026-03-10 02:11:03.146	\N
+7890405c-39d9-4cdd-89ec-cf31fba3363c	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cápsula Gelatinosa Tamanho 00	0.1	un	Excipientes	t	2026-03-10 02:11:03.149	2026-03-10 02:11:03.149	2026-03-10 02:11:03.149	\N
+a57a4834-5641-494a-a8f3-6bf889e958c0	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	\N	Cápsula Vegetal (HPMC)	0.15	un	Excipientes	t	2026-03-10 02:11:03.152	2026-03-10 02:11:03.152	2026-03-10 02:11:03.152	\N
 \.
 
 
@@ -2290,6 +2291,7 @@ d2f6ee1b-6b0e-455d-b14a-725b34e444d1	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERS
 825aaed4-6e12-4f6d-9fb6-bade8c494623	fdffcd68-031a-4f65-b352-1a31c04266a6	LOGIN	\N	Login realizado	::ffff:127.0.0.1	2026-03-10 12:00:59.936
 2d840435-6fbe-40d2-b757-6f7b09cf20bd	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERSONATE	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	Impersonando admin admin@gfarma.com no tenant GFarma	::ffff:127.0.0.1	2026-03-10 12:05:06.004
 f187ef5d-aa16-4aa8-b705-47e0fe3030c1	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERSONATE	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	Impersonando admin admin@gfarma.com no tenant GFarma	::ffff:127.0.0.1	2026-03-10 12:09:27.019
+57e140fa-5c24-4392-9567-7a40fe882355	fdffcd68-031a-4f65-b352-1a31c04266a6	IMPERSONATE	f3dfa018-fc3b-4ba2-86be-bf72bce3ab95	Impersonando admin admin@gfarma.com no tenant GFarma	::ffff:127.0.0.1	2026-03-10 12:25:40.007
 \.
 
 
@@ -3728,5 +3730,5 @@ ALTER TABLE ONLY public.vehicles
 -- PostgreSQL database dump complete
 --
 
-\unrestrict rQECNdgnaUHetuCSrWlpd90AjqW6AD3oqwxV6iQk6eln8kHnHS4w9kO30kHq4HC
+\unrestrict xmBoeDMagBiTq3DFRIIRNMVQeRhbInzOR2De1e3WD4phN5mMBvNgtTwxwTj3Kyl
 

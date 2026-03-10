@@ -254,6 +254,7 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
           : byName.get(name.toLowerCase());
 
         const cost = parseFloat(p.preco || p.price || p.costPerGram || 0) || 0;
+        const stock = p.estoque != null ? parseFloat(p.estoque) : (p.stock != null ? parseFloat(p.stock) : (p.saldo != null ? parseFloat(p.saldo) : null));
         const productData = {
           tenantId: user.tenantId,
           fcCode: code ? String(code) : null,
@@ -261,6 +262,7 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
           costPerGram: cost,
           unit: p.unidade || p.unit || 'g',
           category: p.categoria || p.category || null,
+          stockGrams: stock != null && !isNaN(stock) ? stock : null,
           isActive: true,
           lastSyncedAt: new Date(),
         };

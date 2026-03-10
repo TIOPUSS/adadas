@@ -48,6 +48,7 @@ interface PricingProduct {
     costPerGram: number;
     unit: string;
     category: string | null;
+    stockGrams: number | null;
     isActive: boolean;
     lastSyncedAt: string | null;
 }
@@ -810,6 +811,7 @@ function ProductsTab({ products, total, search, setSearch, page, setPage, syncin
                                 <th className="py-3 px-3 text-xs font-semibold text-foreground/40 uppercase tracking-wider">Nome</th>
                                 <th className="py-3 px-3 text-xs font-semibold text-foreground/40 uppercase tracking-wider text-right">Custo/g</th>
                                 <th className="py-3 px-3 text-xs font-semibold text-foreground/40 uppercase tracking-wider">Unidade</th>
+                                <th className="py-3 px-3 text-xs font-semibold text-foreground/40 uppercase tracking-wider text-right">Estoque</th>
                                 <th className="py-3 px-3 text-xs font-semibold text-foreground/40 uppercase tracking-wider">Categoria</th>
                                 <th className="py-3 px-6 text-xs font-semibold text-foreground/40 uppercase tracking-wider">Sincronizado</th>
                             </tr>
@@ -823,6 +825,18 @@ function ProductsTab({ products, total, search, setSearch, page, setPage, syncin
                                         <span className="font-semibold text-brand-gold">R$ {p.costPerGram.toFixed(4)}</span>
                                     </td>
                                     <td className="py-3 px-3 text-foreground/50">{p.unit}</td>
+                                    <td className="py-3 px-3 text-right">
+                                        {p.stockGrams != null ? (
+                                            <span className={cn(
+                                                'font-medium',
+                                                p.stockGrams <= 0 ? 'text-red-500' : p.stockGrams < 100 ? 'text-yellow-500' : 'text-foreground/70'
+                                            )}>
+                                                {p.stockGrams >= 1000 ? `${(p.stockGrams / 1000).toFixed(2)} kg` : `${p.stockGrams.toFixed(1)} g`}
+                                            </span>
+                                        ) : (
+                                            <span className="text-foreground/20">—</span>
+                                        )}
+                                    </td>
                                     <td className="py-3 px-3">
                                         {p.category ? (
                                             <span className="px-2 py-0.5 rounded-full text-xs bg-foreground/5 text-foreground/50">{p.category}</span>
