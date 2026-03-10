@@ -12,6 +12,11 @@ interface SidebarProps {
     contacts?: Contact[];
     selectedId: string | null;
     onSelect: (id: string, type?: 'person' | 'company') => void;
+    loading?: boolean;
+    qrCode?: string | null;
+    status?: any;
+    onReset?: () => Promise<void>;
+    userRole?: string;
 }
 
 export function ChatSidebar({ contacts: propContacts, selectedId, onSelect }: SidebarProps) {

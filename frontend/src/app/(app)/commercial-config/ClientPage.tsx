@@ -198,7 +198,7 @@ export default function CommercialConfigPage() {
     const [formulaText, setFormulaText] = useState('');
     const [extracting, setExtracting] = useState(false);
     const [extractedCompounds, setExtractedCompounds] = useState<{ name: string; concentration: string; quantity: string; unit: string }[]>([]);
-    const [pricingResult, setPricingResult] = useState<{ items: any[]; subtotal: number; margin: number; marginAmount: number; finalPrice: number } | null>(null);
+    const [pricingResult, setPricingResult] = useState<{ items: any[]; subtotal: number; margin: number; marginAmount: number; finalPrice: number; manipulationCost?: number; baseFixedCost?: number; totalUnits?: number; ingredientPremium?: number; pricingMethod?: string } | null>(null);
     const [pricingLoading, setPricingLoading] = useState(false);
     const [generatingQuote, setGeneratingQuote] = useState(false);
     const [generatedQuote, setGeneratedQuote] = useState<any>(null);
@@ -1462,16 +1462,16 @@ export default function CommercialConfigPage() {
                                             </table>
 
                                             <div className="p-4 rounded-xl bg-foreground/5 space-y-2">
-                                                {pricingResult.manipulationCost > 0 && (
+                                                {(pricingResult.manipulationCost ?? 0) > 0 && (
                                                     <div className="flex justify-between text-sm text-foreground/60">
                                                         <span>Manipulação (base R${pricingResult.baseFixedCost?.toFixed(0) || '0'} + {pricingResult.totalUnits || 0}un × R$0,50)</span>
-                                                        <span>R$ {pricingResult.manipulationCost.toFixed(2)}</span>
+                                                        <span>R$ {(pricingResult.manipulationCost ?? 0).toFixed(2)}</span>
                                                     </div>
                                                 )}
-                                                {(pricingResult.ingredientPremium || 0) > 0 && (
+                                                {(pricingResult.ingredientPremium ?? 0) > 0 && (
                                                     <div className="flex justify-between text-sm text-foreground/60">
                                                         <span>Ingredientes (histórico FC)</span>
-                                                        <span>R$ {pricingResult.ingredientPremium.toFixed(2)}</span>
+                                                        <span>R$ {(pricingResult.ingredientPremium ?? 0).toFixed(2)}</span>
                                                     </div>
                                                 )}
                                                 {pricingResult.subtotal > 0 && !pricingResult.ingredientPremium && (
