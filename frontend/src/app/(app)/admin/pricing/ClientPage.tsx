@@ -199,8 +199,12 @@ export default function PricingClientPage() {
             });
             const data = await res.json();
             if (res.ok) {
-                showMsg('success', `Sincronizado! ${data.totalNew} novos, ${data.totalUpdated} atualizados (${data.totalSynced} total)`);
+                let msg = `Sincronizado! ${data.totalNew} novos, ${data.totalUpdated} atualizados (${data.totalSynced} total)`;
+                if (data.ruleCreated) msg += ' — Regra de precificação padrão criada automaticamente!';
+                if (data.errors > 0) msg += ` (${data.errors} letras com erro)`;
+                showMsg('success', msg);
                 loadProducts();
+                if (data.ruleCreated) loadRules();
             } else {
                 showMsg('error', data.error || 'Erro na sincronização');
             }
@@ -311,7 +315,6 @@ export default function PricingClientPage() {
                         setPage={setProductPage}
                         syncing={syncing}
                         syncFromFC={syncFromFC}
-                        loadProducts={loadProducts}
                     />
                 )}
 
@@ -746,7 +749,7 @@ function RuleEditor({ rule, setRule, onSave, saving, onCancel }: {
     );
 }
 
-function ProductsTab({ products, total, search, setSearch, page, setPage, syncing, syncFromFC, loadProducts }: {
+function ProductsTab({ products, total, search, setSearch, page, setPage, syncing, syncFromFC }: {
     products: PricingProduct[];
     total: number;
     search: string;
@@ -755,7 +758,6 @@ function ProductsTab({ products, total, search, setSearch, page, setPage, syncin
     setPage: (p: number) => void;
     syncing: boolean;
     syncFromFC: () => void;
-    loadProducts: () => void;
 }) {
     return (
         <SectionCard

@@ -203,37 +203,42 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
     });
 
     if (!config?.fcApiEnabled || !config?.fcAgentUrl) {
-      return res.status(400).json({ error: 'FC Agent não configurado' });
+      return res.status(400).json({ error: 'FC Agent não configurado. Configure a URL do agente em Fluxo Comercial → Configurações.' });
     }
 
-    const searchTerms = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'V', 'Z'];
+    const searchTerms = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
     let totalSynced = 0;
     let totalNew = 0;
     let totalUpdated = 0;
+    let errors = 0;
 
     for (const term of searchTerms) {
       try {
         const result = await fcertaApiService.searchProducts(user.tenantId, term);
-        if (!result || !Array.isArray(result.products)) continue;
+        const products = Array.isArray(result) ? result : (result?.products || []);
+        if (!Array.isArray(products) || products.length === 0) continue;
 
-        for (const p of result.products) {
-          if (!p.descricao) continue;
+        for (const p of products) {
+          const name = (p.descricao || p.name || '').trim();
+          if (!name) continue;
 
-          const existing = p.codigo
+          const code = p.codigo || p.code || p.fcCode;
+          const existing = code
             ? await prisma.pricingProduct.findFirst({
-                where: { tenantId: user.tenantId, fcCode: String(p.codigo) },
+                where: { tenantId: user.tenantId, fcCode: String(code) },
               })
             : await prisma.pricingProduct.findFirst({
-                where: { tenantId: user.tenantId, name: p.descricao.trim() },
+                where: { tenantId: user.tenantId, name },
               });
 
+          const cost = parseFloat(p.preco || p.price || p.costPerGram || 0) || 0;
           const productData = {
             tenantId: user.tenantId,
-            fcCode: p.codigo ? String(p.codigo) : null,
-            name: p.descricao.trim(),
-            costPerGram: p.preco || 0,
-            unit: p.unidade || 'g',
-            category: p.categoria || null,
+            fcCode: code ? String(code) : null,
+            name,
+            costPerGram: cost,
+            unit: p.unidade || p.unit || 'g',
+            category: p.categoria || p.category || null,
             isActive: true,
             lastSyncedAt: new Date(),
           };
@@ -251,12 +256,46 @@ router.post('/sync-fc', async (req: AuthRequest, res: Response) => {
           totalSynced++;
         }
       } catch (e: any) {
+        errors++;
         pricingLogger.warn({ term, error: e.message }, 'Sync search failed for letter');
       }
     }
 
-    pricingLogger.info({ tenantId: user.tenantId, totalSynced, totalNew, totalUpdated }, 'FC product sync completed');
-    res.json({ success: true, totalSynced, totalNew, totalUpdated });
+    const existingRule = await prisma.pricingRule.findFirst({ where: { tenantId: user.tenantId } });
+    let ruleCreated = false;
+    if (!existingRule && totalSynced > 0) {
+      const rule = await prisma.pricingRule.create({
+        data: {
+          tenantId: user.tenantId,
+          name: 'Padrão Farmácia',
+          type: 'blend',
+          fixedFactor: 2.5,
+          laborCost: 45,
+          minimumPrice: 35,
+          cmvPercent: 20,
+          adjustmentPercent: 0,
+          adjustmentFixed: 0,
+          isActive: true,
+        },
+      });
+      const defaultTiers = [
+        { costFrom: 0, costTo: 10, factor: 3.5, sortOrder: 0 },
+        { costFrom: 10.01, costTo: 50, factor: 2.8, sortOrder: 1 },
+        { costFrom: 50.01, costTo: 150, factor: 2.2, sortOrder: 2 },
+        { costFrom: 150.01, costTo: 500, factor: 1.8, sortOrder: 3 },
+        { costFrom: 500.01, costTo: 0, factor: 1.5, sortOrder: 4 },
+      ];
+      for (const t of defaultTiers) {
+        await prisma.pricingTier.create({
+          data: { pricingRuleId: rule.id, ...t },
+        });
+      }
+      ruleCreated = true;
+      pricingLogger.info({ tenantId: user.tenantId }, 'Default pricing rule created during sync');
+    }
+
+    pricingLogger.info({ tenantId: user.tenantId, totalSynced, totalNew, totalUpdated, errors }, 'FC product sync completed');
+    res.json({ success: true, totalSynced, totalNew, totalUpdated, errors, ruleCreated });
   } catch (error: any) {
     pricingLogger.error({ error: error.message }, 'FC product sync failed');
     res.status(500).json({ error: error.message });

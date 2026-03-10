@@ -144,9 +144,11 @@ O NGINX deve apontar `proxy_pass http://127.0.0.1:8080;` para o proxy.
 - **Módulo de Precificação** (`/admin/pricing`):
   - Regras de precificação com fator fixo ou blend (faixas de custo → fator)
   - Configuração de mão de obra, CMV%, preço mínimo, ajustes
-  - Cache local de insumos/produtos sincronizados do Fórmula Certa
+  - Cache local de insumos/produtos sincronizados do Fórmula Certa (A-Z completo)
+  - Sync automático cria regra padrão "Padrão Farmácia" se nenhuma existir
   - Simulador de orçamento com breakdown completo
   - Integrado ao fluxo comercial como fallback quando FC Agent offline
+  - Feature flag `featureVehicles` controla visibilidade de Veículos por tenant
   - Modelos: PricingRule, PricingTier, PricingProduct
 - Dashboard SuperAdmin com métricas de conversas integradas
 - SuperAdmin: Gerenciamento de chaves de IA por empresa (`/superadmin/api-keys`)
