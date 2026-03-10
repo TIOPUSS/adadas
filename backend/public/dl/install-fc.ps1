@@ -13,35 +13,12 @@ Write-Host ""
 
 New-Item -ItemType Directory -Path $DIR -Force | Out-Null
 New-Item -ItemType Directory -Path "$DIR\dist\config" -Force | Out-Null
-New-Item -ItemType Directory -Path "$DIR\dist" -Force | Out-Null
 New-Item -ItemType Directory -Path "$DIR\dist\lib" -Force | Out-Null
 New-Item -ItemType Directory -Path "$DIR\dist\middleware" -Force | Out-Null
 New-Item -ItemType Directory -Path "$DIR\dist\routes" -Force | Out-Null
 New-Item -ItemType Directory -Path "$DIR\dist\services" -Force | Out-Null
 
 Write-Host "[1/5] Escrevendo arquivos do FC Agent..." -ForegroundColor Cyan
-
-$pkgJson = @"
-{{
-  "name": "fc-agent",
-  "version": "1.1.0",
-  "description": "Formula Certa Agent",
-  "main": "dist/index.js",
-  "scripts": {{
-    "start": "node dist/index.js",
-    "start:pm2": "pm2 start dist/index.js --name fc-agent"
-  }},
-  "dependencies": {{
-    "express": "^4.21.0",
-    "node-firebird": "^1.1.8",
-    "dotenv": "^16.4.5",
-    "pino": "^9.5.0",
-    "pino-pretty": "^11.3.0",
-    "cors": "^2.8.5"
-  }}
-}}
-"@
-Set-Content -Path "$DIR\package.json" -Value $pkgJson -Encoding UTF8
 
 [IO.File]::WriteAllBytes("$DIR\dist\\config\\env.js", [Convert]::FromBase64String("InVzZSBzdHJpY3QiOwp2YXIgX19pbXBvcnREZWZhdWx0ID0gKHRoaXMgJiYgdGhpcy5fX2ltcG9ydERlZmF1bHQpIHx8IGZ1bmN0aW9uIChtb2QpIHsKICAgIHJldHVybiAobW9kICYmIG1vZC5fX2VzTW9kdWxlKSA/IG1vZCA6IHsgImRlZmF1bHQiOiBtb2QgfTsKfTsKT2JqZWN0LmRlZmluZVByb3BlcnR5KGV4cG9ydHMsICJfX2VzTW9kdWxlIiwgeyB2YWx1ZTogdHJ1ZSB9KTsKZXhwb3J0cy5jb25maWcgPSB2b2lkIDA7CmNvbnN0IGRvdGVudl8xID0gX19pbXBvcnREZWZhdWx0KHJlcXVpcmUoImRvdGVudiIpKTsKZG90ZW52XzEuZGVmYXVsdC5jb25maWcoKTsKZXhwb3J0cy5jb25maWcgPSB7CiAgICBwb3J0OiBwYXJzZUludChwcm9jZXNzLmVudi5QT1JUIHx8ICczMDAyJywgMTApLAogICAgYXBpS2V5OiBwcm9jZXNzLmVudi5BUElfS0VZIHx8ICcnLAogICAgZmlyZWJpcmQ6IHsKICAgICAgICBob3N0OiBwcm9jZXNzLmVudi5GSVJFQklSRF9IT1NUIHx8ICdsb2NhbGhvc3QnLAogICAgICAgIHBvcnQ6IHBhcnNlSW50KHByb2Nlc3MuZW52LkZJUkVCSVJEX1BPUlQgfHwgJzMwNTAnLCAxMCksCiAgICAgICAgZGF0YWJhc2U6IHByb2Nlc3MuZW52LkZJUkVCSVJEX0RBVEFCQVNFIHx8ICcnLAogICAgICAgIHVzZXI6IHByb2Nlc3MuZW52LkZJUkVCSVJEX1VTRVIgfHwgJ1NZU0RCQScsCiAgICAgICAgcGFzc3dvcmQ6IHByb2Nlc3MuZW52LkZJUkVCSVJEX1BBU1NXT1JEIHx8ICdtYXN0ZXJrZXknLAogICAgICAgIGNoYXJzZXQ6IHByb2Nlc3MuZW52LkZJUkVCSVJEX0NIQVJTRVQgfHwgJ1VURjgnLAogICAgICAgIGxvd2VyY2FzZV9rZXlzOiB0cnVlLAogICAgICAgIHBhZ2VTaXplOiA0MDk2LAogICAgICAgIHBvb2xTaXplOiBwYXJzZUludChwcm9jZXNzLmVudi5GSVJFQklSRF9QT09MX1NJWkUgfHwgJzUnLCAxMCksCiAgICAgICAgY29ubmVjdFRpbWVvdXQ6IHBhcnNlSW50KHByb2Nlc3MuZW52LkZJUkVCSVJEX0NPTk5FQ1RfVElNRU9VVCB8fCAnMTAwMDAnLCAxMCksCiAgICB9LAogICAgbG9nTGV2ZWw6IHByb2Nlc3MuZW52LkxPR19MRVZFTCB8fCAnaW5mbycsCn07Ci8vIyBzb3VyY2VNYXBwaW5nVVJMPWVudi5qcy5tYXA="))
 [IO.File]::WriteAllBytes("$DIR\dist\\index.js", [Convert]::FromBase64String("InVzZSBzdHJpY3QiOwp2YXIgX19pbXBvcnREZWZhdWx0ID0gKHRoaXMgJiYgdGhpcy5fX2ltcG9ydERlZmF1bHQpIHx8IGZ1bmN0aW9uIChtb2QpIHsKICAgIHJldHVybiAobW9kICYmIG1vZC5fX2VzTW9kdWxlKSA/IG1vZCA6IHsgImRlZmF1bHQiOiBtb2QgfTsKfTsKT2JqZWN0LmRlZmluZVByb3BlcnR5KGV4cG9ydHMsICJfX2VzTW9kdWxlIiwgeyB2YWx1ZTogdHJ1ZSB9KTsKY29uc3QgZXhwcmVzc18xID0gX19pbXBvcnREZWZhdWx0KHJlcXVpcmUoImV4cHJlc3MiKSk7CmNvbnN0IGNvcnNfMSA9IF9faW1wb3J0RGVmYXVsdChyZXF1aXJlKCJjb3JzIikpOwpjb25zdCBlbnZfMSA9IHJlcXVpcmUoIi4vY29uZmlnL2VudiIpOwpjb25zdCBsb2dnZXJfMSA9IHJlcXVpcmUoIi4vbGliL2xvZ2dlciIpOwpjb25zdCBhdXRoXzEgPSByZXF1aXJlKCIuL21pZGRsZXdhcmUvYXV0aCIpOwpjb25zdCBmaXJlYmlyZF8xID0gcmVxdWlyZSgiLi9zZXJ2aWNlcy9maXJlYmlyZCIpOwpjb25zdCBoZWFsdGhfMSA9IF9faW1wb3J0RGVmYXVsdChyZXF1aXJlKCIuL3JvdXRlcy9oZWFsdGgiKSk7CmNvbnN0IHNjaGVtYV8xID0gX19pbXBvcnREZWZhdWx0KHJlcXVpcmUoIi4vcm91dGVzL3NjaGVtYSIpKTsKY29uc3QgcHJvZHVjdHNfMSA9IF9faW1wb3J0RGVmYXVsdChyZXF1aXJlKCIuL3JvdXRlcy9wcm9kdWN0cyIpKTsKY29uc3Qgb3JkZXJzXzEgPSBfX2ltcG9ydERlZmF1bHQocmVxdWlyZSgiLi9yb3V0ZXMvb3JkZXJzIikpOwpjb25zdCB0YWJsZXNfMSA9IF9faW1wb3J0RGVmYXVsdChyZXF1aXJlKCIuL3JvdXRlcy90YWJsZXMiKSk7CmNvbnN0IGFwcCA9ICgwLCBleHByZXNzXzEuZGVmYXVsdCkoKTsKYXBwLnVzZSgoMCwgY29yc18xLmRlZmF1bHQpKCkpOwphcHAudXNlKGV4cHJlc3NfMS5kZWZhdWx0Lmpzb24oeyBsaW1pdDogJzEwbWInIH0pKTsKYXBwLnVzZSgnL2FwaS9oZWFsdGgnLCBoZWFsdGhfMS5kZWZhdWx0KTsKYXBwLnVzZSgnL2FwaS9zY2hlbWEnLCBhdXRoXzEuYXBpS2V5QXV0aCwgc2NoZW1hXzEuZGVmYXVsdCk7CmFwcC51c2UoJy9hcGkvcHJvZHVjdHMnLCBhdXRoXzEuYXBpS2V5QXV0aCwgcHJvZHVjdHNfMS5kZWZhdWx0KTsKYXBwLnVzZSgnL2FwaS9vcmRlcnMnLCBhdXRoXzEuYXBpS2V5QXV0aCwgb3JkZXJzXzEuZGVmYXVsdCk7CmFwcC51c2UoJy9hcGkvdGFibGVzJywgYXV0aF8xLmFwaUtleUF1dGgsIHRhYmxlc18xLmRlZmF1bHQpOwphcHAuZ2V0KCcvJywgKF9yZXEsIHJlcykgPT4gewogICAgcmVzLmpzb24oewogICAgICAgIG5hbWU6ICdGQyBBZ2VudCAtIEZvcm11bGEgQ2VydGEnLAogICAgICAgIHZlcnNpb246ICcxLjEuMCcsCiAgICAgICAgZGVzY3JpcHRpb246ICdBZ2VudGUgZGUgYWNlc3NvIGRpcmV0byBhbyBiYW5jbyBGaXJlYmlyZCBkbyBGb3JtdWxhIENlcnRhJywKICAgICAgICBlbmRwb2ludHM6IFsKICAgICAgICAgICAgJ0dFVCAgL2FwaS9oZWFsdGggICAgICAgICAgICAgICAgIC0gU3RhdHVzIGRvIGFnZW50IGUgY29uZXhhbyBGaXJlYmlyZCcsCiAgICAgICAgICAgICdHRVQgIC9hcGkvc2NoZW1hICAgICAgICAgICAgICAgICAtIFNjaGVtYSBjb21wbGV0byBkbyBiYW5jbyBGaXJlYmlyZCcsCiAgICAgICAgICAgICdHRVQgIC9hcGkvcHJvZHVjdHMvc2VhcmNoLzp0ZXJtICAtIEJ1c2NhIGluc3Vtb3MvYXRpdm9zIHBvciBub21lJywKICAgICAgICAgICAgJ0dFVCAgL2FwaS9wcm9kdWN0cy9saXN0LWFsbCAgICAgIC0gTGlzdGEgVE9ET1Mgb3MgcHJvZHV0b3MvaW5zdW1vcycsCiAgICAgICAgICAgICdQT1NUIC9hcGkvcHJvZHVjdHMvYmF0Y2gtcHJpY2luZyAtIFByZWNpZmljYWNhbyBlbSBsb3RlIChjb21wb3N0b3MgbWFnaXN0cmFpcyknLAogICAgICAgICAgICAnR0VUICAvYXBpL3Byb2R1Y3RzL2NvbHVtbnMgICAgICAgLSBDb2x1bmFzIGRhIHRhYmVsYSBkZSBwcm9kdXRvcy9pbnN1bW9zJywKICAgICAgICAgICAgJ0dFVCAgL2FwaS90YWJsZXMgICAgICAgICAgICAgICAgIC0gTGlzdGEgdG9kYXMgYXMgdGFiZWxhcyBjb20gY29udGFnZW0gZGUgcmVnaXN0cm9zJywKICAgICAgICAgICAgJ0dFVCAgL2FwaS90YWJsZXMvOm5hbWUgICAgICAgICAgIC0gRGFkb3MgZSBjb2x1bmFzIGRlIHF1YWxxdWVyIHRhYmVsYScsCiAgICAgICAgICAgICdQT1NUIC9hcGkvb3JkZXJzICAgICAgICAgICAgICAgICAtIEluc2VyaXIgcGVkaWRvIG5vIEZDJywKICAgICAgICAgICAgJ0dFVCAgL2FwaS9vcmRlcnMgICAgICAgICAgICAgICAgIC0gTGlzdGFyIHBlZGlkb3MgcmVjZW50ZXMnLAogICAgICAgICAgICAnR0VUICAvYXBpL29yZGVycy86aWQgICAgICAgICAgICAgLSBEZXRhbGhlcyBkZSB1bSBwZWRpZG8nLAogICAgICAgIF0sCiAgICB9KTsKfSk7CmFwcC51c2UoKF9yZXEsIHJlcykgPT4gewogICAgcmVzLnN0YXR1cyg0MDQpLmpzb24oeyBlcnJvcjogJ1JvdGEgbmFvIGVuY29udHJhZGEnIH0pOwp9KTsKYXBwLnVzZSgoZXJyLCBfcmVxLCByZXMsIF9uZXh0KSA9PiB7CiAgICBsb2dnZXJfMS5sb2dnZXIuZXJyb3IoeyBlcnIgfSwgJ1VuaGFuZGxlZCBlcnJvcicpOwogICAgcmVzLnN0YXR1cyg1MDApLmpzb24oeyBlcnJvcjogJ0Vycm8gaW50ZXJubyBkbyBzZXJ2aWRvcicgfSk7Cn0pOwppZiAoIWVudl8xLmNvbmZpZy5hcGlLZXkpIHsKICAgIGxvZ2dlcl8xLmxvZ2dlci53YXJuKCdBUElfS0VZIG5hbyBjb25maWd1cmFkYSEgVG9kYXMgYXMgcm90YXMgZXN0YW8gcHVibGljYXMuIENvbmZpZ3VyZSBBUElfS0VZIG5vIC5lbnYgcGFyYSBwcm9kdWNhby4nKTsKfQppZiAoIWVudl8xLmNvbmZpZy5maXJlYmlyZC5kYXRhYmFzZSkgewogICAgbG9nZ2VyXzEubG9nZ2VyLmVycm9yKCdGSVJFQklSRF9EQVRBQkFTRSBuYW8gY29uZmlndXJhZGEhIE8gYWdlbnQgbmFvIGZ1bmNpb25hcmEgc2VtIG8gY2FtaW5obyBkbyBiYW5jbyAuRkRCJyk7Cn0KY29uc3Qgc2VydmVyID0gYXBwLmxpc3RlbihlbnZfMS5jb25maWcucG9ydCwgJzAuMC4wLjAnLCAoKSA9PiB7CiAgICBsb2dnZXJfMS5sb2dnZXIuaW5mbyh7CiAgICAgICAgcG9ydDogZW52XzEuY29uZmlnLnBvcnQsCiAgICAgICAgZmlyZWJpcmRIb3N0OiBlbnZfMS5jb25maWcuZmlyZWJpcmQuaG9zdCwKICAgICAgICBmaXJlYmlyZERhdGFiYXNlOiBlbnZfMS5jb25maWcuZmlyZWJpcmQuZGF0YWJhc2UsCiAgICAgICAgYXBpS2V5Q29uZmlndXJlZDogISFlbnZfMS5jb25maWcuYXBpS2V5LAogICAgfSwgYEZDIEFnZW50IHYxLjEuMCByb2RhbmRvIG5hIHBvcnRhICR7ZW52XzEuY29uZmlnLnBvcnR9YCk7Cn0pOwpmdW5jdGlvbiBncmFjZWZ1bFNodXRkb3duKHNpZ25hbCkgewogICAgbG9nZ2VyXzEubG9nZ2VyLmluZm8oeyBzaWduYWwgfSwgJ1NodXR0aW5nIGRvd24gRkMgQWdlbnQuLi4nKTsKICAgIHNlcnZlci5jbG9zZSgoKSA9PiB7CiAgICAgICAgKDAsIGZpcmViaXJkXzEuZGVzdHJveVBvb2wpKCk7CiAgICAgICAgbG9nZ2VyXzEubG9nZ2VyLmluZm8oJ0ZDIEFnZW50IGVuY2VycmFkbycpOwogICAgICAgIHByb2Nlc3MuZXhpdCgwKTsKICAgIH0pOwogICAgc2V0VGltZW91dCgoKSA9PiB7CiAgICAgICAgbG9nZ2VyXzEubG9nZ2VyLndhcm4oJ0ZvcmNhbmRvIGVuY2VycmFtZW50by4uLicpOwogICAgICAgIHByb2Nlc3MuZXhpdCgxKTsKICAgIH0sIDUwMDApOwp9CnByb2Nlc3Mub24oJ1NJR1RFUk0nLCAoKSA9PiBncmFjZWZ1bFNodXRkb3duKCdTSUdURVJNJykpOwpwcm9jZXNzLm9uKCdTSUdJTlQnLCAoKSA9PiBncmFjZWZ1bFNodXRkb3duKCdTSUdJTlQnKSk7Cg=="))
@@ -59,27 +36,26 @@ Write-Host "  10 arquivos criados!" -ForegroundColor Green
 Write-Host ""
 Write-Host "[2/5] Criando .env..." -ForegroundColor Cyan
 
-$envContent = @"
-PORT=3002
-API_KEY=$API_KEY
-FIREBIRD_HOST=localhost
-FIREBIRD_PORT=3050
-FIREBIRD_DATABASE=$FB_DB
-FIREBIRD_USER=SYSDBA
-FIREBIRD_PASSWORD=masterkey
-FIREBIRD_CHARSET=WIN1252
-FIREBIRD_POOL_SIZE=5
-FIREBIRD_CONNECT_TIMEOUT=10000
-LOG_LEVEL=info
-NODE_ENV=production
-"@
-
-if (-not (Test-Path "$DIR\.env")) {{
-    Set-Content -Path "$DIR\.env" -Value $envContent -Encoding ASCII
+if (-not (Test-Path "$DIR\.env")) {
+    $envLines = @(
+        "PORT=3002",
+        "API_KEY=$API_KEY",
+        "FIREBIRD_HOST=localhost",
+        "FIREBIRD_PORT=3050",
+        "FIREBIRD_DATABASE=$FB_DB",
+        "FIREBIRD_USER=SYSDBA",
+        "FIREBIRD_PASSWORD=masterkey",
+        "FIREBIRD_CHARSET=WIN1252",
+        "FIREBIRD_POOL_SIZE=5",
+        "FIREBIRD_CONNECT_TIMEOUT=10000",
+        "LOG_LEVEL=info",
+        "NODE_ENV=production"
+    )
+    $envLines -join "`r`n" | Set-Content -Path "$DIR\.env" -Encoding ASCII
     Write-Host "  .env criado!" -ForegroundColor Green
-}} else {{
+} else {
     Write-Host "  .env ja existe, mantendo" -ForegroundColor Yellow
-}}
+}
 
 Write-Host ""
 Write-Host "[3/5] Verificando Node.js..." -ForegroundColor Cyan
@@ -87,83 +63,63 @@ Write-Host "[3/5] Verificando Node.js..." -ForegroundColor Cyan
 $nodePath = "node"
 $nodeOk = $false
 
-try {{
+try {
     $v = & node -v 2>$null
-    if ($v -match "^v(1[89]|2[0-9])") {{
+    if ($v -match "^v(1[89]|2[0-9])") {
         Write-Host "  Node.js global: $v" -ForegroundColor Green
         $nodeOk = $true
-    }}
-}} catch {{}}
+    }
+} catch {}
 
-if (-not $nodeOk -and (Test-Path "$DIR\node\node.exe")) {{
+if (-not $nodeOk -and (Test-Path "$DIR\node\node.exe")) {
     $v = & "$DIR\node\node.exe" -v 2>$null
-    if ($v -match "^v") {{
+    if ($v -match "^v") {
         Write-Host "  Node.js local: $v" -ForegroundColor Green
         $nodePath = "$DIR\node\node.exe"
         $env:PATH = "$DIR\node;$env:PATH"
         $nodeOk = $true
-    }}
-}}
+    }
+}
 
-if (-not $nodeOk) {{
+if (-not $nodeOk) {
     Write-Host "  Baixando Node.js 20 LTS..." -ForegroundColor Yellow
     $nodeZip = "$DIR\node-dl.zip"
     Invoke-WebRequest -Uri "https://nodejs.org/dist/v20.18.0/node-v20.18.0-win-x64.zip" -OutFile $nodeZip -UseBasicParsing
     Write-Host "  Extraindo..." -ForegroundColor Yellow
     Expand-Archive -Path $nodeZip -DestinationPath $DIR -Force
-    if (Test-Path "$DIR\node-v20.18.0-win-x64") {{
-        if (Test-Path "$DIR\node") {{ Remove-Item "$DIR\node" -Recurse -Force }}
+    if (Test-Path "$DIR\node-v20.18.0-win-x64") {
+        if (Test-Path "$DIR\node") { Remove-Item "$DIR\node" -Recurse -Force }
         Rename-Item "$DIR\node-v20.18.0-win-x64" "$DIR\node"
-    }}
+    }
     Remove-Item $nodeZip -Force -ErrorAction SilentlyContinue
     $nodePath = "$DIR\node\node.exe"
     $env:PATH = "$DIR\node;$env:PATH"
     $v = & $nodePath -v
     Write-Host "  Node.js instalado: $v" -ForegroundColor Green
-}}
+}
 
 Write-Host ""
 Write-Host "[4/5] Instalando dependencias (npm install)..." -ForegroundColor Cyan
 Set-Location $DIR
 
 $npmCmd = "npm"
-if (Test-Path "$DIR\node\npm.cmd") {{ $npmCmd = "$DIR\node\npm.cmd" }}
+if (Test-Path "$DIR\node\npm.cmd") { $npmCmd = "$DIR\node\npm.cmd" }
 
-& $npmCmd install --omit=dev 2>&1 | Select-Object -Last 3 | ForEach-Object {{ Write-Host "  $_" }}
+& $npmCmd install --omit=dev 2>&1 | Select-Object -Last 3 | ForEach-Object { Write-Host "  $_" }
 Write-Host "  Pronto!" -ForegroundColor Green
 
 Write-Host ""
 Write-Host "[5/5] Testando conexao com Firebird..." -ForegroundColor Cyan
 
-$testJs = @"
-require('dotenv').config();
-var Firebird = require('node-firebird');
-var opts = {{
-  host: process.env.FIREBIRD_HOST || 'localhost',
-  port: parseInt(process.env.FIREBIRD_PORT || '3050'),
-  database: process.env.FIREBIRD_DATABASE,
-  user: process.env.FIREBIRD_USER || 'SYSDBA',
-  password: process.env.FIREBIRD_PASSWORD || 'masterkey',
-  charset: process.env.FIREBIRD_CHARSET || 'WIN1252',
-  lowercase_keys: true, pageSize: 4096
-}};
-Firebird.attach(opts, function(err, db) {{
-  if (err) {{ console.log('ERRO:' + err.message); process.exit(1); }}
-  db.query('SELECT FIRST 1 1 AS OK FROM RDB$DATABASE', [], function(e, r) {{
-    if (e) {{ console.log('ERRO:' + e.message); db.detach(); process.exit(1); }}
-    console.log('OK');
-    db.detach(function() {{ process.exit(0); }});
-  }});
-}});
-"@
+$testJs = "require('dotenv').config(); var F=require('node-firebird'); var o={host:process.env.FIREBIRD_HOST||'localhost',port:parseInt(process.env.FIREBIRD_PORT||'3050'),database:process.env.FIREBIRD_DATABASE,user:process.env.FIREBIRD_USER||'SYSDBA',password:process.env.FIREBIRD_PASSWORD||'masterkey',charset:process.env.FIREBIRD_CHARSET||'WIN1252',lowercase_keys:true,pageSize:4096}; F.attach(o,function(e,d){if(e){console.log('ERRO:'+e.message);process.exit(1)}d.query('SELECT FIRST 1 1 AS OK FROM RDB$DATABASE',[],function(e2,r){if(e2){console.log('ERRO:'+e2.message);d.detach();process.exit(1)}console.log('OK');d.detach(function(){process.exit(0)})})});"
 
 $testResult = & $nodePath -e $testJs 2>&1
-if ("$testResult" -match "OK") {{
+if ("$testResult" -match "OK") {
     Write-Host "  FIREBIRD CONECTADO!" -ForegroundColor Green
-}} else {{
+} else {
     Write-Host "  Aviso: $testResult" -ForegroundColor Red
     Write-Host "  Verifique .env (senha/caminho do banco)" -ForegroundColor Yellow
-}}
+}
 
 Write-Host ""
 Write-Host "============================================" -ForegroundColor Green

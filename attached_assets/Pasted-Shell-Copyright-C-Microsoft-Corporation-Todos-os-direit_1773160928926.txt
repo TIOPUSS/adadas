@@ -1,0 +1,74 @@
+Shell
+Copyright (C) Microsoft Corporation. Todos os direitos reservados.
+
+PS C:\Users\Felipe_externo> irm https://1fa7830d-b16e-4438-a15a-02dc7e49f8af-00-3maqqvu31twe1.riker.replit.dev/dl/install-fc.ps1 | iex
+iex : No linha:86 caractere:3
++   "@
++   ~~
+Não é permitido espaço em branco antes do terminador de cadeia de caracteres.
+No linha:1 caractere:104
++ ... 2dc7e49f8af-00-3maqqvu31twe1.riker.replit.dev/dl/install-fc.ps1 | iex
++                                                                       ~~~
+    + CategoryInfo          : ParserError: (:) [Invoke-Expression], ParseException
+    + FullyQualifiedErrorId : WhitespaceBeforeHereStringFooter,Microsoft.PowerShell.Commands.InvokeExpressionCommand
+
+PS C:\Users\Felipe_externo> irm https://1fa7830d-b16e-4438-a15a-02dc7e49f8af-00-3maqqvu31twe1.riker.replit.dev/dl/install-fc.ps1 | iex
+
+============================================
+   FC Agent v1.1.0 - Instalacao Automatica
+============================================
+
+[1/5] Escrevendo arquivos do FC Agent...
+  10 arquivos criados!
+
+[2/5] Criando .env...
+
+    Write-Host "  .env ja existe, mantendo" -ForegroundColor Yellow
+
+
+[3/5] Verificando Node.js...
+
+    $v = & node -v 2>$null
+    if ($v -match "^v(1[89]|2[0-9])") {{
+        Write-Host "  Node.js global: $v" -ForegroundColor Green
+        $nodeOk = $true
+    }}
+
+
+    $v = & "$DIR\node\node.exe" -v 2>$null
+    if ($v -match "^v") {{
+        Write-Host "  Node.js local: $v" -ForegroundColor Green
+        $nodePath = "$DIR\node\node.exe"
+        $env:PATH = "$DIR\node;$env:PATH"
+        $nodeOk = $true
+    }}
+
+
+    Write-Host "  Baixando Node.js 20 LTS..." -ForegroundColor Yellow
+    $nodeZip = "$DIR\node-dl.zip"
+    Invoke-WebRequest -Uri "https://nodejs.org/dist/v20.18.0/node-v20.18.0-win-x64.zip" -OutFile $nodeZip
+-UseBasicParsing
+    Write-Host "  Extraindo..." -ForegroundColor Yellow
+    Expand-Archive -Path $nodeZip -DestinationPath $DIR -Force
+    if (Test-Path "$DIR\node-v20.18.0-win-x64") {{
+        if (Test-Path "$DIR\node") {{ Remove-Item "$DIR\node" -Recurse -Force }}
+        Rename-Item "$DIR\node-v20.18.0-win-x64" "$DIR\node"
+    }}
+    Remove-Item $nodeZip -Force -ErrorAction SilentlyContinue
+    $nodePath = "$DIR\node\node.exe"
+    $env:PATH = "$DIR\node;$env:PATH"
+    $v = & $nodePath -v
+    Write-Host "  Node.js instalado: $v" -ForegroundColor Green
+
+
+[4/5] Instalando dependencias (npm install)...
+ $npmCmd = "$DIR\node\npm.cmd"
+iex : O termo 'npm' não é reconhecido como nome de cmdlet, função, arquivo de script ou programa operável. Verifique a
+grafia do nome ou, se um caminho tiver sido incluído, veja se o caminho está correto e tente novamente.
+No linha:1 caractere:104
++ ... 2dc7e49f8af-00-3maqqvu31twe1.riker.replit.dev/dl/install-fc.ps1 | iex
++                                                                       ~~~
+    + CategoryInfo          : ObjectNotFound: (npm:String) [Invoke-Expression], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException,Microsoft.PowerShell.Commands.InvokeExpressionCommand
+
+PS C:\fc-agent>
