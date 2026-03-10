@@ -4,9 +4,11 @@ import { useRouter } from 'next/navigation';
 import { getAuthHeaders, getUserRole } from '@/lib/auth';
 import {
     Calculator, Save, Loader2, Plus, Trash2, RefreshCw, Search,
-    FlaskConical, TrendingUp, DollarSign, Package, Layers, Beaker,
-    ChevronDown, ChevronUp, AlertTriangle, CheckCircle2,
+    TrendingUp, DollarSign, Package, Beaker, Check,
+    AlertTriangle, CheckCircle2, ChevronRight, Layers,
+    FlaskConical, Percent, Wrench, ArrowRight, Info,
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface PricingTier {
     id?: string;
@@ -233,79 +235,130 @@ export default function PricingClientPage() {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[60vh]">
-                <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+                <Loader2 className="w-8 h-8 animate-spin text-brand-gold" />
             </div>
         );
     }
 
     return (
-        <div className="max-w-6xl mx-auto p-4 md:p-6" data-testid="pricing-page">
-            <div className="flex items-center gap-3 mb-6">
-                <Calculator className="w-7 h-7 text-cyan-400" />
-                <h1 className="text-2xl font-bold text-white">Precificação</h1>
-            </div>
-
-            {message && (
-                <div className={`mb-4 p-3 rounded-lg flex items-center gap-2 ${message.type === 'success' ? 'bg-green-900/50 text-green-300 border border-green-700' : 'bg-red-900/50 text-red-300 border border-red-700'}`} data-testid="status-message">
-                    {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
-                    {message.text}
+        <div className="flex-1 overflow-y-auto pb-20 md:pb-0 bg-background" data-testid="pricing-page">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+                <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2.5 rounded-xl bg-brand-gold/10">
+                            <Calculator className="w-6 h-6 text-brand-gold" />
+                        </div>
+                        <div>
+                            <h1 className="text-xl font-bold text-foreground">Precificação</h1>
+                            <p className="text-sm text-foreground/50">Regras de preço, insumos e simulador de orçamento</p>
+                        </div>
+                    </div>
                 </div>
-            )}
 
-            <div className="flex gap-1 mb-6 bg-zinc-900 rounded-lg p-1 border border-zinc-800">
-                {[
-                    { key: 'rules', label: 'Regras de Preço', icon: TrendingUp },
-                    { key: 'products', label: 'Insumos / Produtos', icon: Package },
-                    { key: 'simulator', label: 'Simulador', icon: Beaker },
-                ].map(({ key, label, icon: Icon }) => (
-                    <button
-                        key={key}
-                        onClick={() => setActiveTab(key as any)}
-                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-md text-sm font-medium transition-colors ${activeTab === key ? 'bg-cyan-600 text-white' : 'text-zinc-400 hover:text-white hover:bg-zinc-800'}`}
-                        data-testid={`tab-${key}`}
-                    >
-                        <Icon className="w-4 h-4" />
-                        {label}
-                    </button>
-                ))}
+                {message && (
+                    <div className={cn(
+                        'mb-4 p-3 rounded-xl text-sm flex items-center gap-2',
+                        message.type === 'success'
+                            ? 'bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400'
+                            : 'bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400'
+                    )} data-testid="status-message">
+                        {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                        {message.text}
+                    </div>
+                )}
+
+                <div className="flex gap-1 mb-6 p-1 rounded-xl bg-foreground/5">
+                    {[
+                        { key: 'rules', label: 'Regras de Preço', icon: TrendingUp },
+                        { key: 'products', label: 'Insumos / Produtos', icon: Package },
+                        { key: 'simulator', label: 'Simulador', icon: Beaker },
+                    ].map(({ key, label, icon: Icon }) => (
+                        <button
+                            key={key}
+                            onClick={() => setActiveTab(key as any)}
+                            className={cn(
+                                'flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all',
+                                activeTab === key
+                                    ? 'bg-background shadow-sm text-foreground'
+                                    : 'text-foreground/50 hover:text-foreground/70'
+                            )}
+                            data-testid={`tab-${key}`}
+                        >
+                            <Icon className="w-4 h-4" />
+                            <span className="hidden sm:inline">{label}</span>
+                        </button>
+                    ))}
+                </div>
+
+                {activeTab === 'rules' && (
+                    <RulesTab
+                        rules={rules}
+                        editingRule={editingRule}
+                        setEditingRule={setEditingRule}
+                        saveRule={saveRule}
+                        deleteRule={deleteRule}
+                        saving={saving}
+                    />
+                )}
+
+                {activeTab === 'products' && (
+                    <ProductsTab
+                        products={products}
+                        total={productsTotal}
+                        search={productSearch}
+                        setSearch={setProductSearch}
+                        page={productPage}
+                        setPage={setProductPage}
+                        syncing={syncing}
+                        syncFromFC={syncFromFC}
+                        loadProducts={loadProducts}
+                    />
+                )}
+
+                {activeTab === 'simulator' && (
+                    <SimulatorTab
+                        ingredients={simIngredients}
+                        setIngredients={setSimIngredients}
+                        units={simUnits}
+                        setUnits={setSimUnits}
+                        result={simResult}
+                        simulating={simulating}
+                        runSimulation={runSimulation}
+                    />
+                )}
             </div>
+        </div>
+    );
+}
 
-            {activeTab === 'rules' && (
-                <RulesTab
-                    rules={rules}
-                    editingRule={editingRule}
-                    setEditingRule={setEditingRule}
-                    saveRule={saveRule}
-                    deleteRule={deleteRule}
-                    saving={saving}
-                />
-            )}
+function SectionCard({ title, icon: Icon, subtitle, children, action }: {
+    title: string; icon: any; subtitle?: string; children: React.ReactNode; action?: React.ReactNode;
+}) {
+    return (
+        <div className="glass-card rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-5">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-brand-gold/15 flex items-center justify-center">
+                        <Icon className="w-5 h-5 text-brand-gold" />
+                    </div>
+                    <div>
+                        <h2 className="text-lg font-bold text-foreground">{title}</h2>
+                        {subtitle && <p className="text-sm text-foreground/50">{subtitle}</p>}
+                    </div>
+                </div>
+                {action}
+            </div>
+            {children}
+        </div>
+    );
+}
 
-            {activeTab === 'products' && (
-                <ProductsTab
-                    products={products}
-                    total={productsTotal}
-                    search={productSearch}
-                    setSearch={setProductSearch}
-                    page={productPage}
-                    setPage={setProductPage}
-                    syncing={syncing}
-                    syncFromFC={syncFromFC}
-                    loadProducts={loadProducts}
-                />
-            )}
-
-            {activeTab === 'simulator' && (
-                <SimulatorTab
-                    ingredients={simIngredients}
-                    setIngredients={setSimIngredients}
-                    units={simUnits}
-                    setUnits={setSimUnits}
-                    result={simResult}
-                    simulating={simulating}
-                    runSimulation={runSimulation}
-                />
-            )}
+function FieldGroup({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+    return (
+        <div>
+            <label className="block text-sm font-medium text-foreground/70 mb-1.5">{label}</label>
+            {children}
+            {hint && <p className="text-xs text-foreground/40 mt-1">{hint}</p>}
         </div>
     );
 }
@@ -319,75 +372,111 @@ function RulesTab({ rules, editingRule, setEditingRule, saveRule, deleteRule, sa
     saving: boolean;
 }) {
     return (
-        <div>
-            <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-semibold text-white">Regras de Precificação</h2>
-                <button
-                    onClick={() => setEditingRule({ ...DEFAULT_RULE })}
-                    className="flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors text-sm"
-                    data-testid="button-new-rule"
-                >
-                    <Plus className="w-4 h-4" />
-                    Nova Regra
-                </button>
-            </div>
-
+        <div className="space-y-4">
             {editingRule && (
                 <RuleEditor rule={editingRule} setRule={setEditingRule} onSave={saveRule} saving={saving} onCancel={() => setEditingRule(null)} />
             )}
 
-            {rules.length === 0 && !editingRule && (
-                <div className="text-center py-12 text-zinc-500">
-                    <Layers className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                    <p>Nenhuma regra cadastrada</p>
-                    <p className="text-sm mt-1">Clique em "Nova Regra" para começar</p>
-                </div>
-            )}
+            <SectionCard
+                title="Regras de Precificação"
+                icon={TrendingUp}
+                subtitle={`${rules.length} regra${rules.length !== 1 ? 's' : ''} cadastrada${rules.length !== 1 ? 's' : ''}`}
+                action={
+                    !editingRule ? (
+                        <button
+                            onClick={() => setEditingRule({ ...DEFAULT_RULE })}
+                            className="flex items-center gap-2 px-4 py-2 bg-brand-gold text-white rounded-xl hover:bg-brand-gold/90 transition-all text-sm font-medium"
+                            data-testid="button-new-rule"
+                        >
+                            <Plus className="w-4 h-4" />
+                            Nova Regra
+                        </button>
+                    ) : undefined
+                }
+            >
+                {rules.length === 0 && !editingRule && (
+                    <div className="text-center py-12">
+                        <div className="w-16 h-16 rounded-2xl bg-foreground/5 flex items-center justify-center mx-auto mb-4">
+                            <Layers className="w-8 h-8 text-foreground/20" />
+                        </div>
+                        <p className="text-foreground/50 font-medium">Nenhuma regra cadastrada</p>
+                        <p className="text-sm text-foreground/30 mt-1">Clique em "Nova Regra" para começar</p>
+                    </div>
+                )}
 
-            <div className="space-y-3">
-                {rules.map((rule) => (
-                    <div key={rule.id} className="bg-zinc-900 border border-zinc-800 rounded-lg p-4" data-testid={`rule-card-${rule.id}`}>
-                        <div className="flex justify-between items-start">
-                            <div>
-                                <div className="flex items-center gap-2">
-                                    <h3 className="text-white font-medium">{rule.name}</h3>
-                                    {rule.isActive && <span className="text-xs bg-green-900 text-green-300 px-2 py-0.5 rounded">Ativa</span>}
-                                    <span className="text-xs bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded">{rule.type === 'blend' ? 'Blend' : 'Fixo'}</span>
-                                </div>
-                                <div className="mt-2 flex flex-wrap gap-4 text-sm text-zinc-400">
-                                    <span>💰 Fator: {rule.type === 'blend' ? `${rule.tiers?.length || 0} faixas` : `${rule.fixedFactor}x`}</span>
-                                    <span>👨‍🔬 Mão de obra: R$ {rule.laborCost.toFixed(2)}</span>
-                                    <span>📊 CMV: {rule.cmvPercent}%</span>
-                                    {rule.minimumPrice > 0 && <span>⬇️ Mín: R$ {rule.minimumPrice.toFixed(2)}</span>}
-                                    {rule.adjustmentPercent !== 0 && <span>🔧 Ajuste: {rule.adjustmentPercent}%</span>}
-                                    {rule.adjustmentFixed !== 0 && <span>🔧 Ajuste: R$ {rule.adjustmentFixed.toFixed(2)}</span>}
-                                </div>
-                                {rule.tiers && rule.tiers.length > 0 && (
-                                    <div className="mt-2 text-xs text-zinc-500">
-                                        Faixas: {rule.tiers.map(t => `R$${t.costFrom}–${t.costTo || '∞'} → ${t.factor}x`).join(' | ')}
+                <div className="space-y-3">
+                    {rules.map((rule) => (
+                        <div
+                            key={rule.id}
+                            className="group rounded-xl border border-border hover:border-brand-gold/30 bg-background/50 p-4 transition-all hover:shadow-sm"
+                            data-testid={`rule-card-${rule.id}`}
+                        >
+                            <div className="flex justify-between items-start">
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <h3 className="text-foreground font-semibold">{rule.name}</h3>
+                                        {rule.isActive && (
+                                            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-500/15 text-green-600 dark:text-green-400">
+                                                Ativa
+                                            </span>
+                                        )}
+                                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-foreground/5 text-foreground/50">
+                                            {rule.type === 'blend' ? 'Blend' : 'Fator Fixo'}
+                                        </span>
                                     </div>
-                                )}
-                            </div>
-                            <div className="flex gap-2">
-                                <button
-                                    onClick={() => setEditingRule({ ...rule })}
-                                    className="text-cyan-400 hover:text-cyan-300 text-sm"
-                                    data-testid={`button-edit-rule-${rule.id}`}
-                                >
-                                    Editar
-                                </button>
-                                <button
-                                    onClick={() => rule.id && deleteRule(rule.id)}
-                                    className="text-red-400 hover:text-red-300"
-                                    data-testid={`button-delete-rule-${rule.id}`}
-                                >
-                                    <Trash2 className="w-4 h-4" />
-                                </button>
+                                    <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-foreground/50">
+                                        <span className="flex items-center gap-1.5">
+                                            <TrendingUp className="w-3.5 h-3.5" />
+                                            {rule.type === 'blend' ? `${rule.tiers?.length || 0} faixas` : `${rule.fixedFactor}x`}
+                                        </span>
+                                        <span className="flex items-center gap-1.5">
+                                            <Wrench className="w-3.5 h-3.5" />
+                                            R$ {rule.laborCost.toFixed(2)}
+                                        </span>
+                                        <span className="flex items-center gap-1.5">
+                                            <Percent className="w-3.5 h-3.5" />
+                                            CMV {rule.cmvPercent}%
+                                        </span>
+                                        {rule.minimumPrice > 0 && (
+                                            <span className="flex items-center gap-1.5">
+                                                <DollarSign className="w-3.5 h-3.5" />
+                                                Mín R$ {rule.minimumPrice.toFixed(2)}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {rule.type === 'blend' && rule.tiers && rule.tiers.length > 0 && (
+                                        <div className="mt-2 flex flex-wrap gap-1.5">
+                                            {rule.tiers.map((t, i) => (
+                                                <span key={i} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-foreground/5 text-foreground/40">
+                                                    R${t.costFrom}–{t.costTo || '∞'}
+                                                    <ArrowRight className="w-3 h-3" />
+                                                    <span className="font-semibold text-foreground/60">{t.factor}x</span>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="flex items-center gap-1 ml-3 shrink-0">
+                                    <button
+                                        onClick={() => setEditingRule({ ...rule })}
+                                        className="px-3 py-1.5 text-sm font-medium text-brand-gold hover:bg-brand-gold/10 rounded-lg transition-colors"
+                                        data-testid={`button-edit-rule-${rule.id}`}
+                                    >
+                                        Editar
+                                    </button>
+                                    <button
+                                        onClick={() => rule.id && deleteRule(rule.id)}
+                                        className="p-1.5 text-foreground/30 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                                        data-testid={`button-delete-rule-${rule.id}`}
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                ))}
-            </div>
+                    ))}
+                </div>
+            </SectionCard>
         </div>
     );
 }
@@ -427,185 +516,229 @@ function RuleEditor({ rule, setRule, onSave, saving, onCancel }: {
         }));
     };
 
-    return (
-        <div className="bg-zinc-900 border border-cyan-800/50 rounded-lg p-5 mb-4" data-testid="rule-editor">
-            <h3 className="text-white font-medium mb-4">{rule.id ? 'Editar Regra' : 'Nova Regra'}</h3>
+    const inputClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold/50 transition-all outline-none";
+    const selectClass = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold/50 transition-all outline-none";
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                    <label className="block text-sm text-zinc-400 mb-1">Nome</label>
-                    <input
-                        value={local.name}
-                        onChange={e => updateField('name', e.target.value)}
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm"
-                        data-testid="input-rule-name"
-                    />
+    return (
+        <div className="glass-card rounded-2xl p-6 border-brand-gold/20" data-testid="rule-editor">
+            <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-xl bg-brand-gold/15 flex items-center justify-center">
+                    <TrendingUp className="w-5 h-5 text-brand-gold" />
                 </div>
                 <div>
-                    <label className="block text-sm text-zinc-400 mb-1">Tipo de Fator</label>
-                    <select
-                        value={local.type}
-                        onChange={e => updateField('type', e.target.value)}
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm"
-                        data-testid="select-rule-type"
-                    >
-                        <option value="blend">Blend (faixas de custo)</option>
-                        <option value="fixed">Fixo (mesmo fator para tudo)</option>
-                    </select>
+                    <h2 className="text-lg font-bold text-foreground">{rule.id ? 'Editar Regra' : 'Nova Regra de Precificação'}</h2>
+                    <p className="text-sm text-foreground/50">Configure os parâmetros de cálculo de preço</p>
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                <FieldGroup label="Nome da Regra">
+                    <input
+                        value={local.name}
+                        onChange={e => updateField('name', e.target.value)}
+                        className={inputClass}
+                        placeholder="Ex: Padrão, Premium..."
+                        data-testid="input-rule-name"
+                    />
+                </FieldGroup>
+                <FieldGroup label="Tipo de Fator" hint={local.type === 'blend' ? 'Fator varia conforme faixa de custo' : 'Mesmo fator para todos os custos'}>
+                    <select
+                        value={local.type}
+                        onChange={e => updateField('type', e.target.value)}
+                        className={selectClass}
+                        data-testid="select-rule-type"
+                    >
+                        <option value="blend">Blend (faixas de custo)</option>
+                        <option value="fixed">Fixo (fator único)</option>
+                    </select>
+                </FieldGroup>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
                 {local.type === 'fixed' && (
-                    <div>
-                        <label className="block text-sm text-zinc-400 mb-1">Fator Fixo</label>
+                    <FieldGroup label="Fator Fixo" hint="Multiplicador sobre o custo">
                         <input
                             type="number"
                             step="0.1"
                             value={local.fixedFactor}
                             onChange={e => updateField('fixedFactor', parseFloat(e.target.value) || 0)}
-                            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm"
+                            className={inputClass}
                             data-testid="input-fixed-factor"
                         />
-                    </div>
+                    </FieldGroup>
                 )}
-                <div>
-                    <label className="block text-sm text-zinc-400 mb-1">Mão de Obra (R$)</label>
+                <FieldGroup label="Mão de Obra (R$)" hint="Custo por fórmula">
                     <input
                         type="number"
                         step="0.01"
                         value={local.laborCost}
                         onChange={e => updateField('laborCost', parseFloat(e.target.value) || 0)}
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm"
+                        className={inputClass}
                         data-testid="input-labor-cost"
                     />
-                </div>
-                <div>
-                    <label className="block text-sm text-zinc-400 mb-1">CMV %</label>
+                </FieldGroup>
+                <FieldGroup label="CMV %" hint="Custo da Mercadoria Vendida">
                     <input
                         type="number"
                         step="1"
                         value={local.cmvPercent}
                         onChange={e => updateField('cmvPercent', parseFloat(e.target.value) || 0)}
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm"
+                        className={inputClass}
                         data-testid="input-cmv-percent"
                     />
-                </div>
-                <div>
-                    <label className="block text-sm text-zinc-400 mb-1">Preço Mínimo (R$)</label>
+                </FieldGroup>
+                <FieldGroup label="Preço Mínimo (R$)" hint="Piso do orçamento">
                     <input
                         type="number"
                         step="0.01"
                         value={local.minimumPrice}
                         onChange={e => updateField('minimumPrice', parseFloat(e.target.value) || 0)}
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm"
+                        className={inputClass}
                         data-testid="input-minimum-price"
                     />
-                </div>
+                </FieldGroup>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                    <label className="block text-sm text-zinc-400 mb-1">Ajuste % (+ ou -)</label>
-                    <input
-                        type="number"
-                        step="0.1"
-                        value={local.adjustmentPercent}
-                        onChange={e => updateField('adjustmentPercent', parseFloat(e.target.value) || 0)}
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm"
-                        data-testid="input-adjustment-percent"
-                    />
-                </div>
-                <div>
-                    <label className="block text-sm text-zinc-400 mb-1">Ajuste Fixo R$ (+ ou -)</label>
-                    <input
-                        type="number"
-                        step="0.01"
-                        value={local.adjustmentFixed}
-                        onChange={e => updateField('adjustmentFixed', parseFloat(e.target.value) || 0)}
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white text-sm"
-                        data-testid="input-adjustment-fixed"
-                    />
-                </div>
+            <div className="grid grid-cols-2 gap-4 mb-5">
+                <FieldGroup label="Ajuste Percentual" hint="Positivo = encarece, negativo = desconto">
+                    <div className="relative">
+                        <input
+                            type="number"
+                            step="0.1"
+                            value={local.adjustmentPercent}
+                            onChange={e => updateField('adjustmentPercent', parseFloat(e.target.value) || 0)}
+                            className={inputClass}
+                            data-testid="input-adjustment-percent"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/30 text-sm">%</span>
+                    </div>
+                </FieldGroup>
+                <FieldGroup label="Ajuste Fixo (R$)" hint="Valor adicionado/subtraído do total">
+                    <div className="relative">
+                        <input
+                            type="number"
+                            step="0.01"
+                            value={local.adjustmentFixed}
+                            onChange={e => updateField('adjustmentFixed', parseFloat(e.target.value) || 0)}
+                            className={inputClass}
+                            data-testid="input-adjustment-fixed"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/30 text-sm">R$</span>
+                    </div>
+                </FieldGroup>
             </div>
 
-            <div className="flex items-center gap-2 mb-4">
-                <input
-                    type="checkbox"
-                    checked={local.isActive}
-                    onChange={e => updateField('isActive', e.target.checked)}
-                    className="accent-cyan-500"
+            <div className="flex items-center gap-3 mb-5">
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={local.isActive}
+                    onClick={() => updateField('isActive', !local.isActive)}
+                    className={cn(
+                        'relative inline-flex h-6 w-10 shrink-0 cursor-pointer rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/50',
+                        local.isActive ? 'bg-brand-gold' : 'bg-foreground/15'
+                    )}
                     data-testid="checkbox-rule-active"
-                />
-                <label className="text-sm text-zinc-400">Regra ativa</label>
+                >
+                    <span className={cn(
+                        'pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm transition-transform mt-0.5',
+                        local.isActive ? 'translate-x-[18px]' : 'translate-x-0.5'
+                    )} />
+                </button>
+                <span className="text-sm text-foreground/70 select-none">Regra ativa</span>
             </div>
 
             {local.type === 'blend' && (
-                <div className="mb-4">
-                    <div className="flex justify-between items-center mb-2">
-                        <label className="text-sm font-medium text-zinc-300">Faixas de Fator (Blend)</label>
-                        <button onClick={addTier} className="text-xs text-cyan-400 hover:text-cyan-300 flex items-center gap-1" data-testid="button-add-tier">
-                            <Plus className="w-3 h-3" /> Adicionar Faixa
+                <div className="mb-5">
+                    <div className="flex justify-between items-center mb-3">
+                        <div>
+                            <h3 className="text-sm font-semibold text-foreground">Faixas de Fator (Blend)</h3>
+                            <p className="text-xs text-foreground/40 mt-0.5">Quanto maior o custo da matéria-prima, menor o fator aplicado</p>
+                        </div>
+                        <button
+                            onClick={addTier}
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-gold hover:bg-brand-gold/10 rounded-lg transition-colors"
+                            data-testid="button-add-tier"
+                        >
+                            <Plus className="w-3.5 h-3.5" />
+                            Adicionar Faixa
                         </button>
                     </div>
-                    <div className="text-xs text-zinc-500 mb-2">Quanto maior o custo da matéria-prima, menor o fator aplicado</div>
 
                     <div className="space-y-2">
                         {local.tiers.map((tier, idx) => (
-                            <div key={idx} className="flex items-center gap-2 bg-zinc-800 rounded-lg p-2" data-testid={`tier-row-${idx}`}>
-                                <span className="text-xs text-zinc-500 w-6">{idx + 1}.</span>
-                                <span className="text-xs text-zinc-400">De R$</span>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    value={tier.costFrom}
-                                    onChange={e => updateTier(idx, 'costFrom', parseFloat(e.target.value) || 0)}
-                                    className="w-24 bg-zinc-700 border border-zinc-600 rounded px-2 py-1 text-white text-sm"
-                                    data-testid={`input-tier-from-${idx}`}
-                                />
-                                <span className="text-xs text-zinc-400">até R$</span>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    value={tier.costTo}
-                                    onChange={e => updateTier(idx, 'costTo', parseFloat(e.target.value) || 0)}
-                                    className="w-24 bg-zinc-700 border border-zinc-600 rounded px-2 py-1 text-white text-sm"
-                                    placeholder="∞"
-                                    data-testid={`input-tier-to-${idx}`}
-                                />
-                                <span className="text-xs text-zinc-400">→ Fator</span>
-                                <input
-                                    type="number"
-                                    step="0.1"
-                                    value={tier.factor}
-                                    onChange={e => updateTier(idx, 'factor', parseFloat(e.target.value) || 0)}
-                                    className="w-20 bg-zinc-700 border border-zinc-600 rounded px-2 py-1 text-white text-sm font-medium"
-                                    data-testid={`input-tier-factor-${idx}`}
-                                />
-                                <span className="text-xs text-zinc-500">x</span>
-                                <button onClick={() => removeTier(idx)} className="text-red-400 hover:text-red-300 ml-auto" data-testid={`button-remove-tier-${idx}`}>
+                            <div key={idx} className="flex items-center gap-2 p-3 rounded-xl bg-foreground/[0.03] border border-border" data-testid={`tier-row-${idx}`}>
+                                <span className="text-xs font-bold text-foreground/25 w-6 text-center">{idx + 1}</span>
+                                <span className="text-xs text-foreground/40">De</span>
+                                <div className="relative">
+                                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/30 text-xs">R$</span>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        value={tier.costFrom}
+                                        onChange={e => updateTier(idx, 'costFrom', parseFloat(e.target.value) || 0)}
+                                        className="w-24 rounded-lg border border-border bg-background pl-7 pr-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-brand-gold/30"
+                                        data-testid={`input-tier-from-${idx}`}
+                                    />
+                                </div>
+                                <span className="text-xs text-foreground/40">até</span>
+                                <div className="relative">
+                                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/30 text-xs">R$</span>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        value={tier.costTo}
+                                        onChange={e => updateTier(idx, 'costTo', parseFloat(e.target.value) || 0)}
+                                        className="w-24 rounded-lg border border-border bg-background pl-7 pr-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-brand-gold/30"
+                                        placeholder="∞"
+                                        data-testid={`input-tier-to-${idx}`}
+                                    />
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-foreground/20" />
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        step="0.1"
+                                        value={tier.factor}
+                                        onChange={e => updateTier(idx, 'factor', parseFloat(e.target.value) || 0)}
+                                        className="w-20 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-foreground font-semibold outline-none focus:ring-1 focus:ring-brand-gold/30"
+                                        data-testid={`input-tier-factor-${idx}`}
+                                    />
+                                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground/30 text-xs">x</span>
+                                </div>
+                                <button
+                                    onClick={() => removeTier(idx)}
+                                    className="ml-auto p-1.5 text-foreground/20 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                                    data-testid={`button-remove-tier-${idx}`}
+                                >
                                     <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                             </div>
                         ))}
                     </div>
                     {local.tiers.length === 0 && (
-                        <p className="text-xs text-zinc-500 text-center py-3">Nenhuma faixa. Adicione faixas de custo → fator.</p>
+                        <div className="text-center py-6 text-foreground/30 text-sm">
+                            Nenhuma faixa configurada. Adicione faixas de custo → fator.
+                        </div>
                     )}
                 </div>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-2 border-t border-border">
                 <button
                     onClick={() => onSave(local)}
                     disabled={saving}
-                    className="flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50 text-sm"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-brand-gold text-white rounded-xl hover:bg-brand-gold/90 disabled:opacity-50 text-sm font-medium transition-all"
                     data-testid="button-save-rule"
                 >
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    Salvar
+                    {saving ? 'Salvando...' : 'Salvar Regra'}
                 </button>
-                <button onClick={onCancel} className="px-4 py-2 text-zinc-400 hover:text-white text-sm" data-testid="button-cancel-rule">
+                <button
+                    onClick={onCancel}
+                    className="px-4 py-2.5 text-foreground/50 hover:text-foreground hover:bg-foreground/5 rounded-xl text-sm transition-colors"
+                    data-testid="button-cancel-rule"
+                >
                     Cancelar
                 </button>
             </div>
@@ -625,63 +758,76 @@ function ProductsTab({ products, total, search, setSearch, page, setPage, syncin
     loadProducts: () => void;
 }) {
     return (
-        <div>
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
-                <h2 className="text-lg font-semibold text-white">Insumos / Produtos ({total})</h2>
-                <div className="flex gap-2">
-                    <button
-                        onClick={syncFromFC}
-                        disabled={syncing}
-                        className="flex items-center gap-2 px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50 text-sm"
-                        data-testid="button-sync-fc"
-                    >
-                        {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                        {syncing ? 'Sincronizando...' : 'Sincronizar do FC'}
-                    </button>
-                </div>
-            </div>
-
+        <SectionCard
+            title="Insumos / Produtos"
+            icon={FlaskConical}
+            subtitle={`${total} produto${total !== 1 ? 's' : ''} cadastrado${total !== 1 ? 's' : ''}`}
+            action={
+                <button
+                    onClick={syncFromFC}
+                    disabled={syncing}
+                    className={cn(
+                        'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all',
+                        syncing
+                            ? 'bg-foreground/5 text-foreground/50'
+                            : 'bg-brand-gold text-white hover:bg-brand-gold/90'
+                    )}
+                    data-testid="button-sync-fc"
+                >
+                    {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                    {syncing ? 'Sincronizando...' : 'Sincronizar do FC'}
+                </button>
+            }
+        >
             <div className="mb-4">
                 <div className="relative">
-                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                    <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/30" />
                     <input
                         value={search}
                         onChange={e => { setSearch(e.target.value); setPage(1); }}
-                        placeholder="Buscar insumo..."
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg pl-10 pr-4 py-2 text-white text-sm"
+                        placeholder="Buscar por nome do insumo..."
+                        className="w-full rounded-xl border border-border bg-background pl-10 pr-4 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold/50 transition-all outline-none"
                         data-testid="input-product-search"
                     />
                 </div>
             </div>
 
             {products.length === 0 ? (
-                <div className="text-center py-12 text-zinc-500">
-                    <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                    <p>Nenhum produto cadastrado</p>
-                    <p className="text-sm mt-1">Clique em "Sincronizar do FC" para importar</p>
+                <div className="text-center py-12">
+                    <div className="w-16 h-16 rounded-2xl bg-foreground/5 flex items-center justify-center mx-auto mb-4">
+                        <Package className="w-8 h-8 text-foreground/20" />
+                    </div>
+                    <p className="text-foreground/50 font-medium">Nenhum produto cadastrado</p>
+                    <p className="text-sm text-foreground/30 mt-1">Clique em "Sincronizar do FC" para importar do Fórmula Certa</p>
                 </div>
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm" data-testid="products-table">
+                <div className="overflow-x-auto -mx-6">
+                    <table className="w-full text-sm min-w-[600px]" data-testid="products-table">
                         <thead>
-                            <tr className="border-b border-zinc-800 text-left text-zinc-400">
-                                <th className="py-2 px-3">Código</th>
-                                <th className="py-2 px-3">Nome</th>
-                                <th className="py-2 px-3 text-right">Custo/g</th>
-                                <th className="py-2 px-3">Unidade</th>
-                                <th className="py-2 px-3">Categoria</th>
-                                <th className="py-2 px-3">Sincronizado</th>
+                            <tr className="border-b border-border text-left">
+                                <th className="py-3 px-6 text-xs font-semibold text-foreground/40 uppercase tracking-wider">Código</th>
+                                <th className="py-3 px-3 text-xs font-semibold text-foreground/40 uppercase tracking-wider">Nome</th>
+                                <th className="py-3 px-3 text-xs font-semibold text-foreground/40 uppercase tracking-wider text-right">Custo/g</th>
+                                <th className="py-3 px-3 text-xs font-semibold text-foreground/40 uppercase tracking-wider">Unidade</th>
+                                <th className="py-3 px-3 text-xs font-semibold text-foreground/40 uppercase tracking-wider">Categoria</th>
+                                <th className="py-3 px-6 text-xs font-semibold text-foreground/40 uppercase tracking-wider">Sincronizado</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody className="divide-y divide-border">
                             {products.map(p => (
-                                <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/50" data-testid={`product-row-${p.id}`}>
-                                    <td className="py-2 px-3 text-zinc-500 font-mono text-xs">{p.fcCode || '—'}</td>
-                                    <td className="py-2 px-3 text-white">{p.name}</td>
-                                    <td className="py-2 px-3 text-right text-cyan-400 font-medium">R$ {p.costPerGram.toFixed(4)}</td>
-                                    <td className="py-2 px-3 text-zinc-400">{p.unit}</td>
-                                    <td className="py-2 px-3 text-zinc-500">{p.category || '—'}</td>
-                                    <td className="py-2 px-3 text-zinc-500 text-xs">
+                                <tr key={p.id} className="hover:bg-foreground/[0.02] transition-colors" data-testid={`product-row-${p.id}`}>
+                                    <td className="py-3 px-6 text-foreground/40 font-mono text-xs">{p.fcCode || '—'}</td>
+                                    <td className="py-3 px-3 text-foreground font-medium">{p.name}</td>
+                                    <td className="py-3 px-3 text-right">
+                                        <span className="font-semibold text-brand-gold">R$ {p.costPerGram.toFixed(4)}</span>
+                                    </td>
+                                    <td className="py-3 px-3 text-foreground/50">{p.unit}</td>
+                                    <td className="py-3 px-3">
+                                        {p.category ? (
+                                            <span className="px-2 py-0.5 rounded-full text-xs bg-foreground/5 text-foreground/50">{p.category}</span>
+                                        ) : '—'}
+                                    </td>
+                                    <td className="py-3 px-6 text-foreground/30 text-xs">
                                         {p.lastSyncedAt ? new Date(p.lastSyncedAt).toLocaleDateString('pt-BR') : '—'}
                                     </td>
                                 </tr>
@@ -692,27 +838,29 @@ function ProductsTab({ products, total, search, setSearch, page, setPage, syncin
             )}
 
             {total > 50 && (
-                <div className="flex justify-center gap-2 mt-4">
+                <div className="flex items-center justify-center gap-3 mt-5 pt-4 border-t border-border">
                     <button
                         onClick={() => setPage(Math.max(1, page - 1))}
                         disabled={page === 1}
-                        className="px-3 py-1 text-sm text-zinc-400 hover:text-white disabled:opacity-30"
+                        className="px-4 py-2 text-sm text-foreground/50 hover:text-foreground hover:bg-foreground/5 rounded-xl disabled:opacity-30 transition-colors"
                         data-testid="button-prev-page"
                     >
                         ← Anterior
                     </button>
-                    <span className="px-3 py-1 text-sm text-zinc-500">Página {page} de {Math.ceil(total / 50)}</span>
+                    <span className="px-3 py-1.5 text-sm text-foreground/40 bg-foreground/5 rounded-lg">
+                        {page} / {Math.ceil(total / 50)}
+                    </span>
                     <button
                         onClick={() => setPage(page + 1)}
                         disabled={page >= Math.ceil(total / 50)}
-                        className="px-3 py-1 text-sm text-zinc-400 hover:text-white disabled:opacity-30"
+                        className="px-4 py-2 text-sm text-foreground/50 hover:text-foreground hover:bg-foreground/5 rounded-xl disabled:opacity-30 transition-colors"
                         data-testid="button-next-page"
                     >
                         Próxima →
                     </button>
                 </div>
             )}
-        </div>
+        </SectionCard>
     );
 }
 
@@ -737,135 +885,196 @@ function SimulatorTab({ ingredients, setIngredients, units, setUnits, result, si
         setIngredients(ingredients.filter((_, i) => i !== index));
     };
 
+    const inputClass = "rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold/50 transition-all outline-none";
+
     return (
-        <div>
-            <h2 className="text-lg font-semibold text-white mb-4">Simulador de Orçamento</h2>
+        <div className="space-y-4">
+            <SectionCard
+                title="Simulador de Orçamento"
+                icon={Beaker}
+                subtitle="Monte uma fórmula e calcule o preço estimado"
+            >
+                <div className="mb-4">
+                    <div className="flex justify-between items-center mb-3">
+                        <h3 className="text-sm font-semibold text-foreground">Ingredientes da Fórmula</h3>
+                        <button
+                            onClick={addIngredient}
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-gold hover:bg-brand-gold/10 rounded-lg transition-colors"
+                            data-testid="button-add-ingredient"
+                        >
+                            <Plus className="w-3.5 h-3.5" />
+                            Adicionar
+                        </button>
+                    </div>
 
-            <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 mb-4">
-                <div className="flex justify-between items-center mb-3">
-                    <label className="text-sm font-medium text-zinc-300">Ingredientes da Fórmula</label>
-                    <button onClick={addIngredient} className="text-xs text-cyan-400 hover:text-cyan-300 flex items-center gap-1" data-testid="button-add-ingredient">
-                        <Plus className="w-3 h-3" /> Adicionar
-                    </button>
+                    <div className="space-y-2">
+                        {ingredients.map((ing, idx) => (
+                            <div key={idx} className="flex items-center gap-2" data-testid={`sim-ingredient-${idx}`}>
+                                <input
+                                    value={ing.name}
+                                    onChange={e => updateIngredient(idx, 'name', e.target.value)}
+                                    placeholder="Nome do ingrediente"
+                                    className={cn(inputClass, 'flex-1')}
+                                    data-testid={`input-sim-name-${idx}`}
+                                />
+                                <input
+                                    type="number"
+                                    value={ing.quantity || ''}
+                                    onChange={e => updateIngredient(idx, 'quantity', parseFloat(e.target.value) || 0)}
+                                    placeholder="Qtd"
+                                    className={cn(inputClass, 'w-24')}
+                                    data-testid={`input-sim-qty-${idx}`}
+                                />
+                                <select
+                                    value={ing.unit}
+                                    onChange={e => updateIngredient(idx, 'unit', e.target.value)}
+                                    className={cn(inputClass, 'w-20')}
+                                    data-testid={`select-sim-unit-${idx}`}
+                                >
+                                    <option value="mg">mg</option>
+                                    <option value="g">g</option>
+                                    <option value="mcg">mcg</option>
+                                    <option value="ml">ml</option>
+                                    <option value="kg">kg</option>
+                                </select>
+                                <button
+                                    onClick={() => removeIngredient(idx)}
+                                    className="p-2 text-foreground/20 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                                    data-testid={`button-remove-ingredient-${idx}`}
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
                 </div>
 
-                <div className="space-y-2">
-                    {ingredients.map((ing, idx) => (
-                        <div key={idx} className="flex items-center gap-2" data-testid={`sim-ingredient-${idx}`}>
-                            <input
-                                value={ing.name}
-                                onChange={e => updateIngredient(idx, 'name', e.target.value)}
-                                placeholder="Nome do ingrediente"
-                                className="flex-1 bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-white text-sm"
-                                data-testid={`input-sim-name-${idx}`}
-                            />
-                            <input
-                                type="number"
-                                value={ing.quantity || ''}
-                                onChange={e => updateIngredient(idx, 'quantity', parseFloat(e.target.value) || 0)}
-                                placeholder="Qtd"
-                                className="w-24 bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-white text-sm"
-                                data-testid={`input-sim-qty-${idx}`}
-                            />
-                            <select
-                                value={ing.unit}
-                                onChange={e => updateIngredient(idx, 'unit', e.target.value)}
-                                className="w-20 bg-zinc-800 border border-zinc-700 rounded px-2 py-2 text-white text-sm"
-                                data-testid={`select-sim-unit-${idx}`}
-                            >
-                                <option value="mg">mg</option>
-                                <option value="g">g</option>
-                                <option value="mcg">mcg</option>
-                                <option value="ml">ml</option>
-                                <option value="kg">kg</option>
-                            </select>
-                            <button onClick={() => removeIngredient(idx)} className="text-red-400 hover:text-red-300" data-testid={`button-remove-ingredient-${idx}`}>
-                                <Trash2 className="w-4 h-4" />
-                            </button>
-                        </div>
-                    ))}
-                </div>
-
-                <div className="mt-3 flex items-center gap-3">
-                    <label className="text-sm text-zinc-400">Quantidade de unidades:</label>
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-foreground/[0.03] border border-border mb-4">
+                    <label className="text-sm text-foreground/60 font-medium">Quantidade de unidades:</label>
                     <input
                         type="number"
                         value={units}
                         onChange={e => setUnits(parseInt(e.target.value) || 1)}
-                        className="w-24 bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-white text-sm"
+                        className={cn(inputClass, 'w-24')}
                         data-testid="input-sim-units"
                     />
+                    <span className="text-xs text-foreground/30">cápsulas, sachês, etc.</span>
                 </div>
 
                 <button
                     onClick={runSimulation}
                     disabled={simulating}
-                    className="mt-4 flex items-center gap-2 px-6 py-2.5 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50 text-sm font-medium"
+                    className="flex items-center gap-2 px-6 py-3 bg-brand-gold text-white rounded-xl hover:bg-brand-gold/90 disabled:opacity-50 text-sm font-semibold transition-all shadow-sm"
                     data-testid="button-simulate"
                 >
                     {simulating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
-                    Calcular Orçamento
+                    {simulating ? 'Calculando...' : 'Calcular Orçamento'}
                 </button>
-            </div>
+            </SectionCard>
 
             {result && (
-                <div className={`bg-zinc-900 border rounded-lg p-4 ${result.success ? 'border-cyan-800/50' : 'border-red-800/50'}`} data-testid="sim-result">
+                <div className={cn(
+                    'glass-card rounded-2xl p-6',
+                    result.success ? 'border-brand-gold/20' : 'border-red-500/20'
+                )} data-testid="sim-result">
                     {result.success ? (
                         <>
-                            <h3 className="text-white font-medium mb-3">Resultado — {result.ruleName}</h3>
+                            <div className="flex items-center gap-3 mb-5">
+                                <div className="w-10 h-10 rounded-xl bg-green-500/15 flex items-center justify-center">
+                                    <CheckCircle2 className="w-5 h-5 text-green-500" />
+                                </div>
+                                <div>
+                                    <h3 className="text-lg font-bold text-foreground">Resultado do Orçamento</h3>
+                                    <p className="text-sm text-foreground/50">Regra aplicada: {result.ruleName}</p>
+                                </div>
+                            </div>
 
-                            <div className="space-y-2 mb-4">
+                            <div className="space-y-2 mb-5">
                                 {result.ingredients.map((ing: any, idx: number) => (
-                                    <div key={idx} className="flex justify-between text-sm" data-testid={`sim-result-ingredient-${idx}`}>
-                                        <span className="text-zinc-300">
-                                            {ing.found ? '✅' : '⚠️'} {ing.name} ({ing.quantity}{ing.unit})
-                                        </span>
-                                        <span className="text-zinc-400">
-                                            {ing.found ? `R$ ${ing.costPerGram.toFixed(4)}/g → R$ ${ing.totalCost.toFixed(2)}` : 'Preço não encontrado'}
+                                    <div key={idx} className="flex items-center justify-between py-2 px-3 rounded-lg bg-foreground/[0.03]" data-testid={`sim-result-ingredient-${idx}`}>
+                                        <div className="flex items-center gap-2">
+                                            {ing.found ? (
+                                                <CheckCircle2 className="w-4 h-4 text-green-500" />
+                                            ) : (
+                                                <AlertTriangle className="w-4 h-4 text-yellow-500" />
+                                            )}
+                                            <span className="text-sm text-foreground">
+                                                {ing.name}
+                                                <span className="text-foreground/40 ml-1">({ing.quantity}{ing.unit})</span>
+                                            </span>
+                                        </div>
+                                        <span className="text-sm text-foreground/50">
+                                            {ing.found ? (
+                                                <>
+                                                    <span className="text-foreground/30">R$ {ing.costPerGram.toFixed(4)}/g</span>
+                                                    <span className="mx-2 text-foreground/20">→</span>
+                                                    <span className="font-semibold text-foreground">R$ {ing.totalCost.toFixed(2)}</span>
+                                                </>
+                                            ) : (
+                                                <span className="text-yellow-500 text-xs">Preço não encontrado</span>
+                                            )}
                                         </span>
                                     </div>
                                 ))}
                             </div>
 
-                            <div className="border-t border-zinc-800 pt-3 space-y-1.5">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-zinc-400">Custo matéria-prima</span>
-                                    <span className="text-white">R$ {result.rawMaterialCost.toFixed(2)}</span>
-                                </div>
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-zinc-400">Fator ({result.factorType}) {result.factorApplied.toFixed(2)}x</span>
-                                    <span className="text-white">R$ {result.costAfterFactor.toFixed(2)}</span>
-                                </div>
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-zinc-400">Mão de obra ({result.numberOfUnits} un)</span>
-                                    <span className="text-white">R$ {result.laborCost.toFixed(2)}</span>
-                                </div>
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-zinc-400">CMV ({result.cmvPercent}%)</span>
-                                    <span className="text-white">R$ {result.cmvValue.toFixed(2)}</span>
-                                </div>
+                            <div className="border-t border-border pt-4 space-y-2">
+                                <ResultLine label="Custo matéria-prima" value={result.rawMaterialCost} />
+                                <ResultLine
+                                    label={`Fator (${result.factorType}) ${result.factorApplied.toFixed(2)}x`}
+                                    value={result.costAfterFactor}
+                                />
+                                <ResultLine
+                                    label={`Mão de obra (${result.numberOfUnits} un)`}
+                                    value={result.laborCost}
+                                />
+                                <ResultLine
+                                    label={`CMV (${result.cmvPercent}%)`}
+                                    value={result.cmvValue}
+                                />
                                 {result.adjustmentTotal !== 0 && (
-                                    <div className="flex justify-between text-sm">
-                                        <span className="text-zinc-400">Ajuste</span>
-                                        <span className={result.adjustmentTotal > 0 ? 'text-yellow-400' : 'text-green-400'}>
-                                            {result.adjustmentTotal > 0 ? '+' : ''}R$ {result.adjustmentTotal.toFixed(2)}
-                                        </span>
-                                    </div>
+                                    <ResultLine
+                                        label="Ajuste"
+                                        value={result.adjustmentTotal}
+                                        highlight={result.adjustmentTotal > 0 ? 'warn' : 'success'}
+                                        showSign
+                                    />
                                 )}
-                                <div className="flex justify-between text-lg font-bold border-t border-zinc-700 pt-2 mt-2">
-                                    <span className="text-white">TOTAL</span>
-                                    <span className="text-cyan-400">R$ {result.finalPrice.toFixed(2)}</span>
+                                <div className="flex justify-between items-center text-lg font-bold border-t border-border pt-3 mt-3">
+                                    <span className="text-foreground">PREÇO FINAL</span>
+                                    <span className="text-brand-gold text-xl">R$ {result.finalPrice.toFixed(2)}</span>
                                 </div>
                             </div>
                         </>
                     ) : (
-                        <div className="text-red-300 flex items-center gap-2">
-                            <AlertTriangle className="w-5 h-5" />
-                            {result.error}
+                        <div className="flex items-center gap-3 text-red-500">
+                            <div className="w-10 h-10 rounded-xl bg-red-500/15 flex items-center justify-center shrink-0">
+                                <AlertTriangle className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <p className="font-medium">Erro no cálculo</p>
+                                <p className="text-sm text-red-400">{result.error}</p>
+                            </div>
                         </div>
                     )}
                 </div>
             )}
+        </div>
+    );
+}
+
+function ResultLine({ label, value, highlight, showSign }: {
+    label: string; value: number; highlight?: 'warn' | 'success'; showSign?: boolean;
+}) {
+    return (
+        <div className="flex justify-between items-center text-sm py-1">
+            <span className="text-foreground/50">{label}</span>
+            <span className={cn(
+                'font-medium',
+                highlight === 'warn' ? 'text-yellow-500' : highlight === 'success' ? 'text-green-500' : 'text-foreground'
+            )}>
+                {showSign && value > 0 ? '+' : ''}R$ {value.toFixed(2)}
+            </span>
         </div>
     );
 }
