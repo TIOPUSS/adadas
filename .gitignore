@@ -156,3 +156,5 @@ build/
 .local/
 *.db
 *.db-wal
+
+*.zip
